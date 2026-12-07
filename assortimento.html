@@ -330,7 +330,7 @@ function recalc(){
   PDV.forEach(p=>{const c=$(`[data-coltot="${p.codice}"]`); if(c){ if(deltaOn) c.innerHTML=deltaBlock(col[p.codice],colG[p.codice]); else c.textContent=col[p.codice]; }});
   const g=$("#grandtot"); if(g){ if(deltaOn) g.innerHTML=deltaBlock(grand,grandG); else g.textContent=grand; }
 }
-function tiers(q){ if(!q)return "spento"; const n=Math.round(q/7); const lad=["ST"].concat(Array.from({length:20},function(_,i){return "P"+(i+1);}));
+function tiers(q){ if(!q)return "spento"; const n=Math.round(q/7); const lad=["ST"].concat(Array.from({length:40},function(_,i){return "P"+(i+1);}));
   return q+" pezzi · "+lad.slice(0,Math.min(n,lad.length)).join("+")+(n>lad.length?"…":""); }
 
 $("#addBtn").addEventListener("click",openAddModal);

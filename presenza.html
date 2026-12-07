@@ -322,7 +322,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
 const $=s=>document.querySelector(s);
-const LADDER=["ST"].concat(Array.from({length:20},function(_,i){return "P"+(i+1);}));
+const LADDER=["ST"].concat(Array.from({length:40},function(_,i){return "P"+(i+1);}));
 /* elenco categorie proponibili nei modali di cambio categoria: la scala ST,P1..Pn arriva fino a coprire l'ideale del marchio (7 pezzi per livello), il massimo su tutte le filiali e su vista+sole; minimo ST..P4 */
 window.svCatList=function(marchi){ var mx=0; try{ var ms={}; (marchi||[]).forEach(function(m){ ms[String(m||"").trim().toUpperCase()+"|"]=1; }); var Q=window.__IDEALQTY||{}; Object.keys(Q).forEach(function(k){ var p=k.split("|")[0]+"|"; if(ms[p]&&Q[k]>mx)mx=Q[k]; }); }catch(e){} var lv=Math.max(5,Math.min(LADDER.length,Math.ceil(mx/7))); return LADDER.slice(0,lv).concat(['SN','SC','SE','SS','SR','SV']); };
 const NONORD={SE:1,SS:1,SR:1,SV:1,FS:1};
