@@ -977,7 +977,7 @@ function wireDati(){
   seg("#segMarchi","data-dm",async function(v){ dataMarchi=v; saveDati(); var selNow=(FILTERS.msMarchio&&FILTERS.msMarchio.selected)?[...FILTERS.msMarchio.selected]:[]; if(v==="tutti"){ await ensureNoIdealCache(); mkFilter("msMarchio","Marchio",allMarchiList(),selNow); } else { var ff=(FILTERS.msFornitore&&FILTERS.msFornitore.selected)?[...FILTERS.msFornitore.selected]:[]; mkFilter("msMarchio","Marchio",optsFor("marchio",ff,[],[]),selNow); } scheduleRun(); });
   seg("#segAge","data-da",async function(v){ ageOn=(v==="on"); saveDati(); await loadAgePrev(); draw(); });
   seg("#segPrev","data-dp",async function(v){ prevOn=(v==="on"); saveDati(); await loadAgePrev(); draw(); });
-  seg("#segDead","data-dd",function(v){ deadOn=(v==="on"); saveDati(); decorate(); svSyncRefCounts(); });
+  seg("#segDead","data-dd",function(v){ deadOn=(v==="on"); saveDati(); decorate(); svSyncRefCounts(); try{ svCatRefresh(); }catch(e){} });
   function setSeg(id,attr,val){ var el=$(id); if(!el)return; [].slice.call(el.children).forEach(function(x){ x.classList.toggle("on",x.getAttribute(attr)===val); }); }
   setSeg("#segMarchi","data-dm",dataMarchi); setSeg("#segAge","data-da",ageOn?"on":"off"); setSeg("#segPrev","data-dp",prevOn?"on":"off"); setSeg("#segDead","data-dd",deadOn?"on":"off");
 }
@@ -1039,6 +1039,9 @@ async function applyFornGiacFilter(){
     lastCells=lastCells.filter(function(c){return allowed.has(c.barcode);});
   }catch(e){ console.log("applyFornGiacFilter err",e); }
 }
+var __catBag=null;
+function svCatBagUpdate(cells,sig){ var fresh=!__catBag||__catBag.sig!==sig; var bag=fresh?{}:__catBag.bag; var tmp={}; (cells||[]).forEach(function(c){ var b=String(c.barcode); var o=tmp[b]||(tmp[b]={d:0,v:0,p:0,a:0,k:{}}); o.d+=(+c.disponibile||0); o.v+=(+c.venduto||0); o.p+=(+c.prenotati||0); o.a+=(+c.in_arrivo||0); var k=(c.categoria||'').trim().toUpperCase(); if(k)o.k[k]=1; }); Object.keys(tmp).forEach(function(b){ bag[b]=tmp[b]; }); __catBag={sig:sig,bag:bag}; }
+function svCatRefresh(){ try{ if(!__catBag||!FILTERS.msCategoria)return; var bag=__catBag.bag, sel=[...FILTERS.msCategoria.selected], ks={}; Object.keys(bag).forEach(function(b){ var o=bag[b]; if(typeof deadOn!=='undefined'&&deadOn){ var dm=(window.__deadMap&&window.__deadMap[b])||{}; if(o.d===0&&o.v===0&&Math.max(o.p,+dm.pren||0)===0&&Math.max(o.a,+dm.arr||0)===0)return; } Object.keys(o.k).forEach(function(k){ ks[k]=1; }); }); sel.forEach(function(k){ ks[k]=1; }); var list=Object.keys(ks).sort(function(a,b){ var na=a==='ST'?0:/^P\d+$/.test(a)?+a.slice(1):1000, nb=b==='ST'?0:/^P\d+$/.test(b)?+b.slice(1):1000; return na!==nb?na-nb:(a<b?-1:a>b?1:0); }); mkFilter("msCategoria","Categoria",list,sel); }catch(e){ console.log("svCatRefresh err",e); } }
 async function _runOnce(gen){
   const f=[...FILTERS.msFornitore.selected],m=[...FILTERS.msMarchio.selected],t=[...FILTERS.msTipo.selected],c=[...FILTERS.msCategoria.selected],mo=[...(FILTERS.msModello?FILTERS.msModello.selected:[])];
   if(!f.length && !m.length){ lastCells=[]; if(gen!==RUN_GEN)return; $("#tablewrap").style.display="none"; $("#status").innerHTML='<div style="margin:34px auto;max-width:640px;text-align:center;padding:30px 24px;background:var(--panel);border:2px dashed var(--accent);border-radius:14px"><div style="font-size:20px;font-weight:800;margin-bottom:8px;color:var(--txt)">Seleziona un <span style="color:var(--accent)">fornitore</span> per iniziare</div><div style="color:var(--muted);font-size:14px;line-height:1.5">Scegli prima il <b>Fornitore</b>, poi il <b>Marchio</b> dai filtri in alto.<br>Si lavora un marchio alla volta.</div></div>'; return; }
@@ -1058,12 +1061,9 @@ async function _runOnce(gen){
   await applyFornGiacFilter();
   // Aggiorna filtro categoria con le categorie realmente presenti in lastCells (non solo quelle dall'ideale)
   if(FILTERS.msCategoria){
-    /* elenco = categorie delle referenze NON morte (stessa definizione del toggle Nascondi morti: disponibile 0, venduto 0, nessun prenotato/in arrivo), cosi' un'ST a zero pezzi ma venduta resta e i residui del gestionale spariscono; restano le gia' selezionate */
-    const _prevCatSel=[...FILTERS.msCategoria.selected];
-    const _bag={}; lastCells.forEach(function(c){ var b=String(c.barcode); var o=_bag[b]||(_bag[b]={d:0,v:0,p:0,a:0,k:{}}); o.d+=(+c.disponibile||0); o.v+=(+c.venduto||0); o.p+=(+c.prenotati||0); o.a+=(+c.in_arrivo||0); var k=(c.categoria||'').trim().toUpperCase(); if(k)o.k[k]=1; });
-    const _realCats=[...new Set(Object.keys(_bag).filter(function(b){ var o=_bag[b], dm=(window.__deadMap&&window.__deadMap[b])||{}; return !(o.d===0&&o.v===0&&Math.max(o.p,+dm.pren||0)===0&&Math.max(o.a,+dm.arr||0)===0); }).reduce(function(acc,b){ return acc.concat(Object.keys(_bag[b].k)); },[]))];
-    const _union=[...new Set([].concat(_realCats,_prevCatSel))].sort(function(a,b){ var na=a==='ST'?0:/^P\d+$/.test(a)?+a.slice(1):1000, nb=b==='ST'?0:/^P\d+$/.test(b)?+b.slice(1):1000; return na!==nb?na-nb:(a<b?-1:a>b?1:0); });
-    mkFilter("msCategoria","Categoria",_union,_prevCatSel);
+    /* l'elenco segue cio' che e' a schermo, come in Excel: categorie delle referenze di fornitore/marchio/tipo/modello scelti, senza i morti se Nascondi morti e' On */
+    svCatBagUpdate(lastCells,[f.join(','),m.join(','),t.join(','),mo.join(',')].join('|'));
+    svCatRefresh();
   }
   try{ if(bcs.length){ const _tg=await svFetchAll("stock_target","barcode,filiale,target_qty",bcs); TGT={}; _tg.forEach(function(r){ TGT[r.barcode+"|"+r.filiale]=r.target_qty; }); } }catch(e){}
   if(gen!==RUN_GEN)return;
