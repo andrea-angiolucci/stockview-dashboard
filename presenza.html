@@ -322,7 +322,9 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
 const $=s=>document.querySelector(s);
-const LADDER=["ST","P1","P2","P3","P4","P5","P6","P7","P8","P9"];
+const LADDER=["ST"].concat(Array.from({length:20},function(_,i){return "P"+(i+1);}));
+/* elenco categorie proponibili nei modali di cambio categoria: la scala ST,P1..Pn arriva fino a coprire l'ideale del marchio (7 pezzi per livello), il massimo su tutte le filiali e su vista+sole; minimo ST..P4 */
+window.svCatList=function(marchi){ var mx=0; try{ var ms={}; (marchi||[]).forEach(function(m){ ms[String(m||"").trim().toUpperCase()+"|"]=1; }); var Q=window.__IDEALQTY||{}; Object.keys(Q).forEach(function(k){ var p=k.split("|")[0]+"|"; if(ms[p]&&Q[k]>mx)mx=Q[k]; }); }catch(e){} var lv=Math.max(5,Math.min(LADDER.length,Math.ceil(mx/7))); return LADDER.slice(0,lv).concat(['SN','SC','SE','SS','SR','SV']); };
 const NONORD={SE:1,SS:1,SR:1,SV:1,FS:1};
 let view="matrice", showMode="mancanti", lastCells=[], FILTERS={}, ASSORT=[], FIL={}, extraFil=[], extraStock={}, showExtra=false, TGT={}, ORD={}, editTarget=false, editOrder=false, inclBuchi=true, filView="attive", CART=[], ORDROWS=[], ORDSORT={k:null,dir:1}, vfiliale={}, vbarcode={}, nomeSales={}, runT=null;
 
@@ -608,7 +610,7 @@ async function svBuchiModal(cells){
 }
 
 function refreshOrdCat(){
-  const _VCO=["ST","P1","P2","P3","P4","P5","P6","P7","P8","P9","SN","SR","SE","SV"]; const _pr=new Set(lastCells.map(c=>c.categoria)); const cats=_VCO.filter(x=>_pr.has(x));
+  const _VCO=LADDER.concat(["SN","SR","SE","SV"]); const _pr=new Set(lastCells.map(c=>c.categoria)); const cats=_VCO.filter(x=>_pr.has(x));
   const prevAll=FILTERS.msOrdCat?(FILTERS.msOrdCat.selected.size===FILTERS.msOrdCat.items.length):true;
   mkFilter("msOrdCat","Categorie da ordinare",cats,prevAll?cats:[...FILTERS.msOrdCat.selected]);
 }
@@ -1188,7 +1190,7 @@ function closeCatModal(){ document.getElementById('catModalBack').classList.remo
 function openCatModal(bc,td){
   var c=(lastCells||[]).find(function(x){return String(x.barcode)===String(bc);}); var curCat=(c&&c._cat0!==undefined?c._cat0:(c?c.categoria:''));
   if(!c){ catToast('Dati cella non trovati',true); return; }
-  var cats=['ST','P1','P2','P3','P4','SN','SC','SE','SS','SR','SV'];
+  var cats=window.svCatList([c.marchio]);
   var opts=cats.map(function(x){return '<option value="'+x+'"'+(x===curCat?' selected':'')+'>'+x+'</option>';}).join('');
   var info=[['Barcode',c.barcode],['Marchio',c.marchio],['Modello',c.modello||''],['Colore',c.colore||''],['Fornitore',c.fornitore||'\u2014'],['Tipo lenti',c.tipo_lenti||'—']].map(function(p){return '<div><span>'+p[0]+'</span><b>'+esc(String(p[1]==null?'':p[1]))+'</b></div>';}).join('');
   document.getElementById('catModal').innerHTML='<h3>Proponi cambio categoria</h3><div class="catinfo">'+info+'</div><div class="catrow"><div><span>Categoria attuale</span><div class="catcur">'+esc(String(curCat||'\u2014'))+'</div></div><div style="font-size:20px;color:var(--muted)">\u2192</div><div><span>Nuova categoria</span><select id="catSel" class="catsel">'+opts+'</select></div></div><div class="cerr" id="catErr"></div><div class="acts"><button class="cancel" id="catCancel">Annulla</button><button class="ok" id="catOk">Proponi cambio</button></div>';
@@ -2115,7 +2117,7 @@ window.__SVCACHE_CFG={key:'sv_cache_presenza_v4',container:'#tablewrap',statusSe
 /* ===== Cambio categoria massivo (selezione multipla) ===== */
 (function(){
   if(typeof openCatModal!=='function') return;
-  var CATS=['ST','P1','P2','P3','P4','SN','SC','SE','SS','SR','SV'];
+  var CATS=window.svCatList([]);
   window.__multiSel=false; window.__MULTI=new Set();
   var st=document.createElement('style');
   st.textContent='#tbl td.mar.ref.svmsel{outline:2px solid var(--accent);outline-offset:-2px;background:rgba(61,169,252,.14)!important}'
@@ -2135,7 +2137,8 @@ window.__SVCACHE_CFG={key:'sv_cache_presenza_v4',container:'#tablewrap',statusSe
    +'<button id="svMultiApply" style="background:var(--accent);color:#04121f;border:none;font-weight:700">Applica</button>'
    +'<button class="ghost" id="svMultiClear">Annulla selezione</button>';
   document.body.appendChild(bar);
-  function count(){ document.getElementById('svMultiN').textContent=window.__MULTI.size+' selezionate'; }
+  function fillCats(){ try{ var sel=document.getElementById('svMultiCat'); if(!sel)return; var ms={}; var src=window.__MULTI.size?Array.from(window.__MULTI):null; (lastCells||[]).forEach(function(c){ if(!src||src.indexOf(String(c.barcode))>=0)ms[c.marchio]=1; }); var key=Object.keys(ms).sort().join('|'); if(sel.getAttribute('data-k')===key)return; var cur=sel.value; var L=window.svCatList(Object.keys(ms)); sel.innerHTML=L.map(function(c){return '<option'+(c===cur?' selected':'')+'>'+c+'</option>';}).join(''); sel.setAttribute('data-k',key); }catch(e){} }
+  function count(){ document.getElementById('svMultiN').textContent=window.__MULTI.size+' selezionate'; fillCats(); }
   function markAll(){ try{ document.querySelectorAll('#tbl td.mar.ref[data-bc]').forEach(function(td){ td.classList.toggle('svmsel', window.__MULTI.has(td.getAttribute('data-bc'))); }); }catch(e){} }
   function setMulti(on){
     window.__multiSel=!!on;
@@ -2151,6 +2154,7 @@ window.__SVCACHE_CFG={key:'sv_cache_presenza_v4',container:'#tablewrap',statusSe
       if(td)td.classList.toggle('svmsel', window.__MULTI.has(bc)); count(); return; }
     return _origOpen(bc,td);
   };
+  try{ document.getElementById('svMultiCat').addEventListener('mousedown',fillCats); }catch(e){}
   var mb=document.getElementById('multiCatBtn'); if(mb)mb.addEventListener('click',function(){ setMulti(!window.__multiSel); });
   if(eb)eb.addEventListener('click',function(){ setTimeout(function(){ if(!document.body.classList.contains('editcat')&&window.__multiSel) setMulti(false); },0); });
   document.getElementById('svMultiAll').onclick=function(){ try{ document.querySelectorAll('#tbl td.mar.ref[data-bc]').forEach(function(td){ window.__MULTI.add(td.getAttribute('data-bc')); }); markAll(); count(); }catch(e){} };
