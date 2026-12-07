@@ -1058,10 +1058,11 @@ async function _runOnce(gen){
   await applyFornGiacFilter();
   // Aggiorna filtro categoria con le categorie realmente presenti in lastCells (non solo quelle dall'ideale)
   if(FILTERS.msCategoria){
-    /* elenco = categorie operative del marchio dalla funzione (ST, Pn, SN, SR, SE, SS, SV, SC, FS: restano anche a stock zero, servono per ordinare) + altre categorie solo se hanno stock > 0 (disponibile, magazzino, prenotati o in arrivo): le altre sono residui del gestionale; restano le gia' selezionate */
+    /* elenco = categorie delle referenze NON morte (stessa definizione del toggle Nascondi morti: disponibile 0, venduto 0, nessun prenotato/in arrivo), cosi' un'ST a zero pezzi ma venduta resta e i residui del gestionale spariscono; restano le gia' selezionate */
     const _prevCatSel=[...FILTERS.msCategoria.selected];
-    const _realCats=[...new Set(lastCells.filter(function(c){return (+c.disponibile||0)>0||(+c.magazzino||0)>0||(+c.prenotati||0)>0||(+c.in_arrivo||0)>0;}).map(function(c){return (c.categoria||'').trim().toUpperCase();}).filter(Boolean))];
-    const _union=[...new Set([].concat((FILTERS.msCategoria.items||[]),_realCats,_prevCatSel))].sort(function(a,b){ var na=a==='ST'?0:/^P\d+$/.test(a)?+a.slice(1):1000, nb=b==='ST'?0:/^P\d+$/.test(b)?+b.slice(1):1000; return na!==nb?na-nb:(a<b?-1:a>b?1:0); });
+    const _bag={}; lastCells.forEach(function(c){ var b=String(c.barcode); var o=_bag[b]||(_bag[b]={d:0,v:0,p:0,a:0,k:{}}); o.d+=(+c.disponibile||0); o.v+=(+c.venduto||0); o.p+=(+c.prenotati||0); o.a+=(+c.in_arrivo||0); var k=(c.categoria||'').trim().toUpperCase(); if(k)o.k[k]=1; });
+    const _realCats=[...new Set(Object.keys(_bag).filter(function(b){ var o=_bag[b], dm=(window.__deadMap&&window.__deadMap[b])||{}; return !(o.d===0&&o.v===0&&Math.max(o.p,+dm.pren||0)===0&&Math.max(o.a,+dm.arr||0)===0); }).reduce(function(acc,b){ return acc.concat(Object.keys(_bag[b].k)); },[]))];
+    const _union=[...new Set([].concat(_realCats,_prevCatSel))].sort(function(a,b){ var na=a==='ST'?0:/^P\d+$/.test(a)?+a.slice(1):1000, nb=b==='ST'?0:/^P\d+$/.test(b)?+b.slice(1):1000; return na!==nb?na-nb:(a<b?-1:a>b?1:0); });
     mkFilter("msCategoria","Categoria",_union,_prevCatSel);
   }
   try{ if(bcs.length){ const _tg=await svFetchAll("stock_target","barcode,filiale,target_qty",bcs); TGT={}; _tg.forEach(function(r){ TGT[r.barcode+"|"+r.filiale]=r.target_qty; }); } }catch(e){}
