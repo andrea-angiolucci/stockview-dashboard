@@ -323,7 +323,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 })();
 const $=s=>document.querySelector(s);
 const LADDER=["ST","P1","P2","P3","P4","P5","P6","P7","P8","P9"];
-const NONORD={SE:1,SR:1,SV:1,FS:1};
+const NONORD={SE:1,SS:1,SR:1,SV:1,FS:1};
 let view="matrice", showMode="mancanti", lastCells=[], FILTERS={}, ASSORT=[], FIL={}, extraFil=[], extraStock={}, showExtra=false, TGT={}, ORD={}, editTarget=false, editOrder=false, inclBuchi=true, filView="attive", CART=[], ORDROWS=[], ORDSORT={k:null,dir:1}, vfiliale={}, vbarcode={}, nomeSales={}, runT=null;
 
 async function boot(){const {data:{session}}=await sb.auth.getSession(); if(session) showApp(session); else $("#login").style.display="flex";
@@ -1188,7 +1188,7 @@ function closeCatModal(){ document.getElementById('catModalBack').classList.remo
 function openCatModal(bc,td){
   var c=(lastCells||[]).find(function(x){return String(x.barcode)===String(bc);}); var curCat=(c&&c._cat0!==undefined?c._cat0:(c?c.categoria:''));
   if(!c){ catToast('Dati cella non trovati',true); return; }
-  var cats=['ST','P1','P2','P3','P4','SN','SC','SE','SR','SV'];
+  var cats=['ST','P1','P2','P3','P4','SN','SC','SE','SS','SR','SV'];
   var opts=cats.map(function(x){return '<option value="'+x+'"'+(x===curCat?' selected':'')+'>'+x+'</option>';}).join('');
   var info=[['Barcode',c.barcode],['Marchio',c.marchio],['Modello',c.modello||''],['Colore',c.colore||''],['Fornitore',c.fornitore||'\u2014'],['Tipo lenti',c.tipo_lenti||'—']].map(function(p){return '<div><span>'+p[0]+'</span><b>'+esc(String(p[1]==null?'':p[1]))+'</b></div>';}).join('');
   document.getElementById('catModal').innerHTML='<h3>Proponi cambio categoria</h3><div class="catinfo">'+info+'</div><div class="catrow"><div><span>Categoria attuale</span><div class="catcur">'+esc(String(curCat||'\u2014'))+'</div></div><div style="font-size:20px;color:var(--muted)">\u2192</div><div><span>Nuova categoria</span><select id="catSel" class="catsel">'+opts+'</select></div></div><div class="cerr" id="catErr"></div><div class="acts"><button class="cancel" id="catCancel">Annulla</button><button class="ok" id="catOk">Proponi cambio</button></div>';
@@ -2115,7 +2115,7 @@ window.__SVCACHE_CFG={key:'sv_cache_presenza_v4',container:'#tablewrap',statusSe
 /* ===== Cambio categoria massivo (selezione multipla) ===== */
 (function(){
   if(typeof openCatModal!=='function') return;
-  var CATS=['ST','P1','P2','P3','P4','SN','SC','SE','SR','SV'];
+  var CATS=['ST','P1','P2','P3','P4','SN','SC','SE','SS','SR','SV'];
   window.__multiSel=false; window.__MULTI=new Set();
   var st=document.createElement('style');
   st.textContent='#tbl td.mar.ref.svmsel{outline:2px solid var(--accent);outline-offset:-2px;background:rgba(61,169,252,.14)!important}'
