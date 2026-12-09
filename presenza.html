@@ -1815,7 +1815,7 @@ function _svPaintDepoCov(){
     grows.forEach(function(g){
       byFil[g.filiale]={ _fil:g.filiale, filiale:fName(g.filiale), barcode:g.barcode, fornitore:g.fornitore||'', tipo_lenti:g.tipo_lenti||'', modello:g.modello, colore:g.colore, calibro:g.calibro, categoria:g.categoria, q_mag:(+g.quantita_magazzino||0), q_pren:(+g.quantita_prenotata||0), disponibile:(+g.quantita_disponibile||0), in_arrivo:(+g.quantita_in_arrivo||0), venduto:0, venduto_prec:0, data_ult_acq:(g.data_ult_acquisto?String(g.data_ult_acquisto).slice(0,10):''), data_ult_vend:(g.data_ult_vendita?String(g.data_ult_vendita).slice(0,10):''), p_acq:(g.prezzo_acquisto!=null?+g.prezzo_acquisto:null), p_vend:(g.prezzo_vendita!=null?+g.prezzo_vendita:null), anzianita:(g.data_ult_acquisto?Math.max(0,Math.round((Date.now()-new Date(g.data_ult_acquisto).getTime())/86400000)):null) };
     });
-    var vq=sb.from('vendite').select('filiale,quantita,tipo_lenti,modello,colore,calibro,categoria').eq('barcode', ctx.barcode).gte('data','2026-01-01').lt('data','2027-01-01');
+    var vq=sb.from('vendite').select('filiale,quantita,tipo_lenti,modello,colore,calibro,categoria').eq('barcode', ctx.barcode).gte('data','2026-01-01').lt('data','2027-01-01').or('tipo_operazione.neq.ING,tipo_operazione.is.null');
     if(fils.length===1) vq=vq.eq('filiale', fils[0]); else if(fils.length) vq=vq.in('filiale', fils);
     var ve=await vq;
     ((ve&&ve.data)||[]).forEach(function(v){
@@ -1823,7 +1823,7 @@ function _svPaintDepoCov(){
       if(!row){ row=byFil[v.filiale]={ _fil:v.filiale, filiale:fName(v.filiale), barcode:ctx.barcode, fornitore:'', tipo_lenti:v.tipo_lenti||'', modello:v.modello||ctx.modello||'', colore:v.colore||ctx.colore||'', calibro:v.calibro||'', categoria:v.categoria||'', q_mag:0, q_pren:0, disponibile:0, in_arrivo:0, venduto:0, venduto_prec:0, data_ult_acq:'', data_ult_vend:'', p_acq:null, p_vend:null, anzianita:null }; }
       row.venduto+=(+v.quantita||0);
     });
-    var vq2=sb.from('vendite').select('filiale,quantita').eq('barcode', ctx.barcode).gte('data','2025-01-01').lt('data','2026-01-01');
+    var vq2=sb.from('vendite').select('filiale,quantita').eq('barcode', ctx.barcode).gte('data','2025-01-01').lt('data','2026-01-01').or('tipo_operazione.neq.ING,tipo_operazione.is.null');
     if(fils.length===1) vq2=vq2.eq('filiale', fils[0]); else if(fils.length) vq2=vq2.in('filiale', fils);
     var ve2=await vq2;
     ((ve2&&ve2.data)||[]).forEach(function(v){
