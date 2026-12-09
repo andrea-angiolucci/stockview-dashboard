@@ -484,7 +484,7 @@ select.forn,#forn{background:var(--panel2)!important;color:var(--txt)!important;
     var marchi=(mr.data||[]).map(function(x){return x.marchio;});
     if(!marchi.length){curData=null;showEmpty("Nessun dato per il fornitore selezionato.");return;}
     var rows=[],from=0;
-    while(true){var q=await sb.from("vendite").select("marchio,tipo_prodotto,quantita,data").in("marchio",marchi).in("tipo_prodotto",[VISTA,SOLE]).gte("data",YPREV+"-01-01").lte("data",YCUR+"-12-31").range(from,from+999);if(mine!==seq)return;var d=q.data||[];rows=rows.concat(d);if(d.length<1000)break;from+=1000;if(from>60000)break;}
+    while(true){var q=await sb.from("vendite").select("marchio,tipo_prodotto,quantita,data").in("marchio",marchi).in("tipo_prodotto",[VISTA,SOLE]).gte("data",YPREV+"-01-01").lte("data",YCUR+"-12-31").or("tipo_operazione.neq.ING,tipo_operazione.is.null").range(from,from+999);if(mine!==seq)return;var d=q.data||[];rows=rows.concat(d);if(d.length<1000)break;from+=1000;if(from>60000)break;}
     var cutCur=iso(maxd);var tp=new Date(maxd.getTime());tp.setFullYear(YPREV);var cutPrev=iso(tp);
     var bmm={},g={v26:0,v25:0,s26:0,s25:0},gy={v26:0,v25:0,s26:0,s25:0};
     rows.forEach(function(x){var y=(x.data||"").slice(0,4);var qn=+x.quantita||0;var m=x.marchio||"\u2014";var isV=x.tipo_prodotto===VISTA,isS=x.tipo_prodotto===SOLE;if(!bmm[m])bmm[m]={m:m,v26:0,v25:0,s26:0,s25:0,yv26:0,yv25:0,ys26:0,ys25:0};var o=bmm[m];
