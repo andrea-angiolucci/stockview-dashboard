@@ -491,7 +491,7 @@ document.addEventListener("click",function(e){
       if(curId!==myId) return;
       var gm={}, tl=(row.tipo_lenti||""); (g.data||[]).forEach(function(r){ gm[r.filiale]={disp:r.quantita_disponibile||0,arr:r.quantita_in_arrivo||0}; if(!tl && r.tipo_lenti) tl=r.tipo_lenti; });
       var te=document.getElementById("rcDrTipo"); if(te){ var tll=String(tl||"").toLowerCase(); te.textContent = tll==="sole"?"Sole":(tll==="vista"?"Vista":(tl||"\u2014")); }
-      var v=await sb.from("vendite").select("filiale,quantita,data").eq("barcode",row.barcode).gte("data","2026-01-01").lte("data","2026-12-31");
+      var v=await sb.from("vendite").select("filiale,quantita,data").eq("barcode",row.barcode).gte("data","2026-01-01").lte("data","2026-12-31").or("tipo_operazione.neq.ING,tipo_operazione.is.null");
       if(curId!==myId) return;
       var vm={}; (v.data||[]).forEach(function(r){ if(FORDER.indexOf(r.filiale)>-1) vm[r.filiale]=(vm[r.filiale]||0)+(Number(r.quantita)||0); });
       var s1='<div class="rcdr-sec"><div class="rcdr-sec-t">Giacenza per filiale</div><table class="rcdr-tbl"><thead><tr><th>Filiale</th><th>Disp.</th><th>In arrivo</th></tr></thead><tbody>';
