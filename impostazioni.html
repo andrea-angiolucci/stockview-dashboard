@@ -870,7 +870,7 @@ async function rcRenderAdhoc(host){
     var rm=await sb.rpc("sv_g_marchi",{p_fornitore:null}); if(rm.error)throw rm.error;
     forn=(rf.data||[]).map(function(x){return x.fornitore;}).filter(Boolean).sort(function(a,b){return String(a).localeCompare(String(b));});
     mar=(rm.data||[]).map(function(x){return x.marchio;}).filter(Boolean).sort(function(a,b){return String(a).localeCompare(String(b));});
-    var rr=await sb.from("ricircolo_regole_adhoc").select("id,filiale,direzione,marchio,fornitore,attiva,nota").order("id",{ascending:true});
+    var rr=await sb.from("ricircolo_regole_adhoc").select("id,filiale,direzione,marchio,fornitore,attiva,nota,tipo").order("id",{ascending:true});
     if(rr.error)throw rr.error; rules=rr.data||[];
   }catch(e){ wrap.innerHTML='<div class="err">Errore: '+esc(String((e&&e.message)||e))+'</div>'; return; }
   rcAdhocDraw(wrap, forn, mar, rules);
@@ -884,6 +884,7 @@ function rcAdhocDraw(wrap, forn, mar, rules){
   var builder='<div style="border:1px dashed var(--line);border-radius:8px;padding:12px;margin-bottom:14px">'
     +'<div style="font-size:13px;font-weight:600;margin-bottom:8px">\u2795 Nuova regola \u2014 combina i mattoni (lascia \u201cqualsiasi\u201d per ignorare un mattone)</div>'
     +'<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'
+      +'<div><label style="font-size:11px;color:var(--muted);display:block">Tipo</label><select id="ahTipo" class="urole"><option value="blocca" selected>Blocca</option><option value="consenti">Consenti (eccezione)</option></select></div>'
       +'<div><label style="font-size:11px;color:var(--muted);display:block">Filiale</label><select id="ahFil" class="urole">'+filOpts+'</select></div>'
       +'<div><label style="font-size:11px;color:var(--muted);display:block">Direzione</label><select id="ahDir" class="urole">'+dirOpts+'</select></div>'
       +'<div><label style="font-size:11px;color:var(--muted);display:block">Marchio</label><select id="ahMar" class="urole">'+marOpts+'</select></div>'
@@ -896,12 +897,12 @@ function rcAdhocDraw(wrap, forn, mar, rules){
   var list = rules.length? rules.map(function(r){ var onoff=r.attiva!==false;
       return '<div class="ahRow" data-id="'+r.id+'" style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;'+(onoff?"":"opacity:.55")+'">'
         +'<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--muted)"><input type="checkbox" class="ahChk" '+(onoff?"checked":"")+'> attiva</label>'
-        +'<div style="flex:1;min-width:0;font-size:13.5px"><b>Blocca:</b> '+esc(rcAdhocLabel(r))+(r.nota?' <span class="umuted" style="font-size:11px">\u2014 '+esc(r.nota)+'</span>':"")+'</div>'
+        +'<div style="flex:1;min-width:0;font-size:13.5px">'+(r.tipo==="consenti"?'<b style="color:#36c98d">Consenti:</b> ':'<b>Blocca:</b> ')+esc(rcAdhocLabel(r))+(r.nota?' <span class="umuted" style="font-size:11px">\u2014 '+esc(r.nota)+'</span>':"")+'</div>'
         +'<button class="ahDel" title="Elimina" style="background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:7px;padding:6px 9px;cursor:pointer">\uD83D\uDDD1</button>'
       +'</div>';
     }).join("") : '<div class="umuted" style="font-size:12.5px">Nessuna regola ad-hoc. Creane una qui sopra.</div>';
   wrap.innerHTML='<h3 style="margin:0 0 4px;font-size:15px">Regole ad-hoc</h3>'
-    +'<p class="umuted" style="margin:0 0 12px;font-size:12.5px">Regole su misura, componibili a mattoni e indipendenti dalle esclusioni generali. Un movimento di ricircolo che soddisfa <b>tutte</b> le condizioni di una regola attiva viene bloccato. Es: Portali + solo prelievo + Cartier = \u00abda Portali non esce Cartier\u00bb.</p>'
+    +'<p class="umuted" style="margin:0 0 12px;font-size:12.5px">Regole su misura, componibili a mattoni e indipendenti dalle esclusioni generali. Un movimento di ricircolo che soddisfa <b>tutte</b> le condizioni di una regola <b>Blocca</b> attiva viene bloccato. Es: Portali + solo prelievo + Cartier = \u00abda Portali non esce Cartier\u00bb. Una regola <b>Consenti</b> \u00e8 un\u2019eccezione: sblocca i movimenti che la soddisfano anche se la filiale \u00e8 esclusa nelle Esclusioni qui sopra o bloccata da una regola Blocca. Es: Viale Africa esclusa + Consenti Viale Africa + solo prelievo + Luxottica = \u00abda Viale Africa escono solo i Luxottica\u00bb.</p>'
     +builder
     +'<div id="ahList">'+list+'</div>';
   wrap.querySelector("#ahAdd").onclick=async function(){
@@ -910,13 +911,14 @@ function rcAdhocDraw(wrap, forn, mar, rules){
     var m=wrap.querySelector("#ahMar").value||null;
     var f=wrap.querySelector("#ahForn").value||null;
     var nota=(wrap.querySelector("#ahNota").value||"").trim()||null;
+    var tipo=wrap.querySelector("#ahTipo").value||"blocca";
     var err=wrap.querySelector("#ahErr"); err.textContent="";
     if(!fil && !m && !f){ err.textContent="Imposta almeno un mattone (filiale, marchio o fornitore)."; return; }
     try{
-      var ins=await sb.from("ricircolo_regole_adhoc").insert({filiale:fil,direzione:(fil?dir:null),marchio:m,fornitore:f,nota:nota,attiva:true});
+      var ins=await sb.from("ricircolo_regole_adhoc").insert({filiale:fil,direzione:(fil?dir:null),marchio:m,fornitore:f,nota:nota,attiva:true,tipo:tipo});
       if(ins.error)throw ins.error;
       toast("Regola creata");
-      var rr=await sb.from("ricircolo_regole_adhoc").select("id,filiale,direzione,marchio,fornitore,attiva,nota").order("id",{ascending:true});
+      var rr=await sb.from("ricircolo_regole_adhoc").select("id,filiale,direzione,marchio,fornitore,attiva,nota,tipo").order("id",{ascending:true});
       rcAdhocDraw(wrap, forn, mar, (rr.data||[]));
     }catch(e){ err.textContent=String((e&&e.message)||e); }
   };
