@@ -739,13 +739,24 @@ async function rcRenderRegole(host){
 <input type="checkbox" id="rgReg3" style="margin-top:3px;width:16px;height:16px">
 <span><b>Modelli End <span style="color:var(--accent)">(SE)</span></b><br><span style="color:var(--muted);font-size:13px">Sposta le montature di categoria SE dai negozi che vendono meno quel marchio verso quelli che lo vendono di più e ne sono sprovvisti.</span></span>
 </label>
+<div style="margin-bottom:12px">
+<label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">
+<input type="checkbox" id="rgReg3v" style="margin-top:3px;width:16px;height:16px">
+<span><b>Modelli vecchi <span style="color:var(--accent)">(SV)</span></b><br><span style="color:var(--muted);font-size:13px">Stessa logica di Modelli End (SE) ma per le categorie dei vecchi articoli da far uscire: sposta 1 pezzo dai negozi che vendono meno quel marchio verso quelli che lo vendono di più e ne sono sprovvisti. Indipendente da Modelli End. Con la regola attiva scegli sotto quali categorie ricircolare.</span></span>
+</label>
+<div style="margin:6px 0 0 26px;display:flex;gap:18px;flex-wrap:wrap;font-size:13px">
+<label style="cursor:pointer"><input type="checkbox" id="rgReg3vSs" style="margin-right:5px">SS</label>
+<label style="cursor:pointer"><input type="checkbox" id="rgReg3vSv" style="margin-right:5px">SV</label>
+<label style="cursor:pointer"><input type="checkbox" id="rgReg3vFs" style="margin-right:5px">FS</label>
+</div>
+</div>
 <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer">
 <input type="checkbox" id="rgRegSn" style="margin-top:3px;width:16px;height:16px">
 <span><b>Ricircolo SN <span style="color:var(--accent)">(SN)</span></b><br><span style="color:var(--muted);font-size:13px">Stessa logica di Modelli End (SE) ma per la categoria SN: sposta le montature SN dai negozi che vendono meno quel marchio verso quelli che lo vendono di più e ne sono sprovvisti. Attivabile/disattivabile in modo indipendente dalle altre regole.</span></span>
 </label>
 <div id="rgMsg" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:14px"></div>`;
     host.insertBefore(box, host.firstChild);
-    var c1=box.querySelector('#rgReg1'), c1b=box.querySelector('#rgReg1b'), c2=box.querySelector('#rgReg2'), c3=box.querySelector('#rgReg3'), cSn=box.querySelector('#rgRegSn'), msg=box.querySelector('#rgMsg');
+    var c1=box.querySelector('#rgReg1'), c1b=box.querySelector('#rgReg1b'), c2=box.querySelector('#rgReg2'), c3=box.querySelector('#rgReg3'), cSn=box.querySelector('#rgRegSn'), c3v=box.querySelector('#rgReg3v'), c3vSs=box.querySelector('#rgReg3vSs'), c3vSv=box.querySelector('#rgReg3vSv'), c3vFs=box.querySelector('#rgReg3vFs'), msg=box.querySelector('#rgMsg');
     function rgSave(chiave, on){
       if(msg) msg.textContent='Salvataggio…';
       sb.from('impostazioni_sistema').update({valore: on?'true':'false'}).eq('chiave', chiave).then(function(r){
@@ -758,10 +769,16 @@ async function rcRenderRegole(host){
     c2.addEventListener('change', function(){ rgSave('ricircolo_regola_2', c2.checked); });
     c3.addEventListener('change', function(){ rgSave('ricircolo_regola_3', c3.checked); });
     cSn.addEventListener('change', function(){ rgSave('ricircolo_regola_sn', cSn.checked); });
-    sb.from('impostazioni_sistema').select('chiave,valore').in('chiave', ['ricircolo_regola_1','ricircolo_regola_1b','ricircolo_regola_2','ricircolo_regola_3','ricircolo_regola_sn']).then(function(r){
+    c3v.addEventListener('change', function(){ rgSave('ricircolo_regola_3v', c3v.checked); });
+    c3vSs.addEventListener('change', function(){ rgSave('ricircolo_regola_3v_ss', c3vSs.checked); });
+    c3vSv.addEventListener('change', function(){ rgSave('ricircolo_regola_3v_sv', c3vSv.checked); });
+    c3vFs.addEventListener('change', function(){ rgSave('ricircolo_regola_3v_fs', c3vFs.checked); });
+    sb.from('impostazioni_sistema').select('chiave,valore').in('chiave', ['ricircolo_regola_1','ricircolo_regola_1b','ricircolo_regola_2','ricircolo_regola_3','ricircolo_regola_sn','ricircolo_regola_3v','ricircolo_regola_3v_ss','ricircolo_regola_3v_sv','ricircolo_regola_3v_fs']).then(function(r){
       var mp={}; ((r&&r.data)||[]).forEach(function(x){ mp[x.chiave]=x.valore; });
       function on(k){ return (mp[k]==null) ? true : String(mp[k]).trim().toLowerCase()==='true'; }
       c1.checked=on('ricircolo_regola_1'); c1b.checked=on('ricircolo_regola_1b'); c2.checked=on('ricircolo_regola_2'); c3.checked=on('ricircolo_regola_3'); cSn.checked=on('ricircolo_regola_sn');
+      c3v.checked=(mp['ricircolo_regola_3v']==null) ? false : String(mp['ricircolo_regola_3v']).trim().toLowerCase()==='true';
+      c3vSs.checked=on('ricircolo_regola_3v_ss'); c3vSv.checked=on('ricircolo_regola_3v_sv'); c3vFs.checked=on('ricircolo_regola_3v_fs');
     });
   }catch(e){}
 }
