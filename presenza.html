@@ -119,6 +119,7 @@
   #tbl tbody tr.selrow td.mar{box-shadow:inset 3px 0 0 var(--accent)}
   .cellage{position:absolute;bottom:1px;right:3px;font-size:9px;color:var(--muted);line-height:1;pointer-events:none}
   .cellage-grey{color:#888}
+  .cellgiac{position:absolute;top:5px;left:calc(50% + 13px);font-size:9px;color:#888;line-height:1;pointer-events:none}
   .cellage-red{color:#e05050}
   .cv2{font-size:10px;color:var(--muted);border-top:1px dashed var(--line);margin-top:2px;padding-top:1px;text-align:center}
   .ageavg{font-size:10px;color:var(--muted);margin-top:2px}
@@ -889,18 +890,18 @@ document.addEventListener("click",function(e){ if(e.target&&(e.target.id==="rici
 function scheduleRun(){ RUN_GEN++; clearTimeout(runT); runT=setTimeout(run,50); }
 
 /* ===== Rebuild: Dati toggles ===== */
-var dataMarchi="ideale", ageOn=false, prevOn=false, deadOn=false, AGE={}, AGE_TYPE={}, PREV={};
+var dataMarchi="ideale", ageOn=false, prevOn=false, deadOn=false, AGE={}, AGE_TYPE={}, AGE_G={}, PREV={};
 (function(){ try{ var s=JSON.parse(sessionStorage.getItem("svDati")||"{}"); if(s.dm)dataMarchi=s.dm; ageOn=!!s.age; prevOn=!!s.prev; deadOn=!!s.dead; }catch(e){} })();
 function saveDati(){ try{ sessionStorage.setItem("svDati",JSON.stringify({dm:dataMarchi,age:ageOn,prev:prevOn,dead:deadOn})); }catch(e){} }
 var ACTIVEFIL=["B","C","D","E","G","H","I","Z"];
 async function loadAgePrev(){
-  AGE={}; AGE_TYPE={}; PREV={};
+  AGE={}; AGE_TYPE={}; AGE_G={}; PREV={};
   var bcs=[], seen={}; lastCells.forEach(function(c){ if(!seen[c.barcode]){seen[c.barcode]=1;bcs.push(c.barcode);} });
   if(!bcs.length) return;
   if(ageOn){
     var gi=await svFetchAll("giacenze","barcode,filiale,data_ult_acquisto,data_ult_vendita,quantita_disponibile",bcs,function(q){return q.in("filiale",ACTIVEFIL);});
     var now=new Date();
-    gi.forEach(function(r){ var k=r.barcode+"|"+r.filiale; var disp=Number(r.quantita_disponibile||0); if(disp>0){ if(!r.data_ult_acquisto)return; var acq=new Date(r.data_ult_acquisto+"T00:00:00"); AGE[k]=Math.max(0,Math.round((now-acq)/86400000)); AGE_TYPE[k]='acq'; } else { if(!r.data_ult_vendita)return; var vend=new Date(r.data_ult_vendita+"T00:00:00"); AGE[k]=Math.max(0,Math.round((now-vend)/86400000)); AGE_TYPE[k]='vend'; } });
+    gi.forEach(function(r){ var k=r.barcode+"|"+r.filiale; var disp=Number(r.quantita_disponibile||0); var acq=r.data_ult_acquisto?new Date(r.data_ult_acquisto+"T00:00:00"):null; var vend=r.data_ult_vendita?new Date(r.data_ult_vendita+"T00:00:00"):null; if(disp>0){ if(acq){ AGE_G[k]=Math.max(0,Math.round((now-acq)/86400000)); } } else { if(vend){ AGE[k]=Math.max(0,Math.round((now-vend)/86400000)); AGE_TYPE[k]='vend'; if(acq&&vend>=acq){ AGE_G[k]=Math.round((vend-acq)/86400000); } } } });
   }
   if(prevOn){
     var ve=await svFetchAll("vendite","barcode,filiale,quantita,data",bcs,function(q){return q.in("filiale",ACTIVEFIL).gte("data","2025-01-01").lt("data","2026-01-01").or("tipo_operazione.neq.ING,tipo_operazione.is.null");});
@@ -952,10 +953,11 @@ function decorate(){
   if(dep){ ths.forEach(function(th){ var col=clusterColor(dep[negFil[th.textContent.trim()]]); if(col)th.style.color=col; }); }
   var cells=[].slice.call(tbl.querySelectorAll("tbody td.filcol[data-bc]"));
   cells.forEach(function(td){
-    [].slice.call(td.querySelectorAll(".cellage,.cv2")).forEach(function(x){x.remove();});
+    [].slice.call(td.querySelectorAll(".cellage,.cellgiac,.cv2")).forEach(function(x){x.remove();});
     if(!ageOn&&!prevOn) return;
     var k=td.getAttribute("data-bc")+"|"+td.getAttribute("data-fil");
-    if(ageOn&&AGE[k]!==undefined){ var s=document.createElement("span"); s.className="cellage "+(AGE_TYPE[k]==='vend'?'cellage-red':'cellage-grey'); s.textContent=AGE[k]+"g"; td.appendChild(s); }
+    if(ageOn&&AGE[k]!==undefined){ var s=document.createElement("span"); s.className="cellage cellage-red"; s.title="giorni dall'ultima vendita"; s.textContent=AGE[k]+"g"; td.appendChild(s); }
+    if(ageOn&&AGE_G[k]!==undefined){ var s2=document.createElement("span"); s2.className="cellgiac"; s2.title=(AGE[k]!==undefined?"giorni in giacenza prima della vendita (ultimo acquisto → ultima vendita)":"giorni dall'ultimo acquisto"); s2.textContent=AGE_G[k]+"g"; td.appendChild(s2); }
     if(prevOn){ var d=document.createElement("div"); d.className="cv2"; d.title="venduto 2025"; d.textContent=(PREV[k]!==undefined?PREV[k]:0); td.appendChild(d); }
   });
   var rows=[].slice.call(tbl.querySelectorAll("tbody tr"));
