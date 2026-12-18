@@ -1212,10 +1212,10 @@ function openCatModal(bc,td){
     _catSubmitting=false; document.getElementById('catOk').disabled=false;
     if(r.error){ document.getElementById('catErr').textContent='Errore: '+r.error.message; return; }
     PENDING.add(String(c.barcode)); PEND_CAT[String(c.barcode)]=nc; try{applyPendOverride();}catch(e){} try{if(typeof window.draw==='function')window.draw();else if(typeof draw==='function')draw();}catch(e){} if(td){ td.setAttribute('data-pend','1'); td.classList.remove('catflash'); void td.offsetWidth; td.classList.add('catflash'); }
-    closeCatModal(); catToast('Proposta inviata: '+(c.categoria||'\u2014')+' \u2192 '+nc);
+    closeCatModal(); catToast('Proposta inviata: '+(curCat||'\u2014')+' \u2192 '+nc);
   };
 }
-(function(){ var mb=document.getElementById('catModalBack'); if(mb)mb.addEventListener('click',function(e){ if(e.target.id==='catModalBack')closeCatModal(); }); var eb=document.getElementById('editCatBtn'); if(eb)eb.addEventListener('click',function(){ editCat=!editCat; document.body.classList.toggle('editcat',editCat); eb.classList.toggle('on',editCat); catToast(editCat?'Modalit\u00e0 modifica categoria attiva: clicca una cella della matrice':'Modalit\u00e0 modifica categoria disattivata'); }); document.addEventListener('click',function(ev){ if(!editCat||!isAdmin)return; var hit=ev.target.closest('.catedit-hit'); if(!hit)return; var td=hit.closest('td.mar.ref[data-bc]'); if(!td)return; ev.preventDefault(); ev.stopPropagation(); openCatModal(td.getAttribute('data-bc'),td); },true); })();
+(function(){ var mb=document.getElementById('catModalBack'); if(mb)mb.addEventListener('click',function(e){ if(e.target.id==='catModalBack')closeCatModal(); }); var eb=document.getElementById('editCatBtn'); if(eb)eb.addEventListener('click',function(){ editCat=!editCat; if(editCat){ try{ if((!lastCells||!lastCells.length)&&typeof run==='function'){ window.__SV_USER_ACTED=1; catToast('Carico i dati della matrice\u2026 attendi qualche secondo'); run(); } }catch(_e){} } document.body.classList.toggle('editcat',editCat); eb.classList.toggle('on',editCat); catToast(editCat?'Modalit\u00e0 modifica categoria attiva: clicca una cella della matrice':'Modalit\u00e0 modifica categoria disattivata'); }); document.addEventListener('click',function(ev){ if(!editCat||!isAdmin)return; var hit=ev.target.closest('.catedit-hit'); if(!hit)return; var td=hit.closest('td.mar.ref[data-bc]'); if(!td)return; ev.preventDefault(); ev.stopPropagation(); openCatModal(td.getAttribute('data-bc'),td); },true); })();
 
 boot();
 </script>
