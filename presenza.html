@@ -1390,8 +1390,16 @@ boot();
   var info=document.getElementById('skuInfo');
   if(!info){ info=document.createElement('span'); info.id='skuInfo'; info.textContent='Dettaglio categoria'; info.title='Mostra/nascondi dettaglio SKU per categoria'; info.style.cssText='margin-left:10px;cursor:pointer;color:var(--accent);font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px';
     window.__svSkuRefresh=function(){ try{ var d=document.getElementById('skuDetail'); if(d&&d.style.display==='block')d.innerHTML=skuPanelHtml(); }catch(_e){} };
-    info.addEventListener('click',function(){ var d=document.getElementById('skuDetail'); if(!d)return; if(d.style.display==='none'||!d.style.display){ d.innerHTML=skuPanelHtml(); d.style.display='block'; info.textContent='Nascondi dettaglio'; } else { d.style.display='none'; info.textContent='Dettaglio categoria'; } });
   }
+  /* il link puo' arrivare gia' nel DOM dalla vista in cache (senza listener): il listener si lega sempre qui, una volta sola */
+  if(!info.__svb){ info.__svb=1; info.addEventListener('click',function(){ var d=document.getElementById('skuDetail'); if(!d)return; var self=info;
+    if(d.style.display==='block'){ d.style.display='none'; self.textContent='Dettaglio categoria'; return; }
+    function openIt(){ var dd=document.getElementById('skuDetail'); var si=document.getElementById('skuInfo')||self; if(!dd)return; dd.innerHTML=skuPanelHtml(); dd.style.display='block'; si.textContent='Nascondi dettaglio'; }
+    var has=(typeof lastCells!=='undefined'&&lastCells&&lastCells.length>0);
+    if(has){ openIt(); return; }
+    self.textContent='Carico i dati\u2026'; try{ window.__SV_USER_ACTED=1; if(typeof run==='function')run(); }catch(e){}
+    var n=0; var iv=setInterval(function(){ n++; var ok=(typeof lastCells!=='undefined'&&lastCells&&lastCells.length>0&&!/Calcolo presenza/.test((document.getElementById('status')||{}).innerText||'')); if(ok||n>90){ clearInterval(iv); if(ok)openIt(); else { var si=document.getElementById('skuInfo'); if(si)si.textContent='Dettaglio categoria'; } } },1000);
+  }); }
   if(info.parentNode!==st) st.appendChild(info);
   var det=document.getElementById('skuDetail');
   if(!det){ det=document.createElement('div'); det.id='skuDetail'; det.style.cssText='display:none;margin:8px 2px 0;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;font-size:12.5px;color:var(--txt);line-height:1.6'; if(st.parentNode) st.parentNode.insertBefore(det, st.nextSibling); }
