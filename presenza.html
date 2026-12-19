@@ -951,15 +951,17 @@ function decorate(){
   var ths=[].slice.call(tbl.tHead.querySelectorAll("th.filcol"));
   ths.forEach(function(th){ th.style.color=""; });
   if(dep){ ths.forEach(function(th){ var col=clusterColor(dep[negFil[th.textContent.trim()]]); if(col)th.style.color=col; }); }
+  var _fix=[];
   var cells=[].slice.call(tbl.querySelectorAll("tbody td.filcol[data-bc]"));
   cells.forEach(function(td){
     [].slice.call(td.querySelectorAll(".cellage,.cellgiac,.cv2")).forEach(function(x){x.remove();});
     if(!ageOn&&!prevOn) return;
     var k=td.getAttribute("data-bc")+"|"+td.getAttribute("data-fil");
     if(ageOn&&AGE[k]!==undefined){ var s=document.createElement("span"); s.className="cellage cellage-red"; s.title="giorni dall'ultima vendita"; s.textContent=AGE[k]+"g"; td.appendChild(s); }
-    if(ageOn&&AGE_G[k]!==undefined){ var s2=document.createElement("span"); s2.className="cellgiac"; s2.title=(AGE[k]!==undefined?"giorni in giacenza prima della vendita (ultimo acquisto → ultima vendita)":"giorni dall'ultimo acquisto"); s2.textContent=AGE_G[k]+"g"; td.appendChild(s2); var cvq=td.querySelector(".cv"); if(cvq&&cvq.offsetTop>0){ s2.style.top=Math.max(0,cvq.offsetTop-s2.offsetHeight-1)+"px"; } }
+    if(ageOn&&AGE_G[k]!==undefined){ var s2=document.createElement("span"); s2.className="cellgiac"; s2.title=(AGE[k]!==undefined?"giorni in giacenza prima della vendita (ultimo acquisto → ultima vendita)":"giorni dall'ultimo acquisto"); s2.textContent=AGE_G[k]+"g"; td.appendChild(s2); var cvq=td.querySelector(".cv"); if(cvq)_fix.push([cvq,s2]); }
     if(prevOn){ var d=document.createElement("div"); d.className="cv2"; d.title="venduto 2025"; d.textContent=(PREV[k]!==undefined?PREV[k]:0); td.appendChild(d); }
   });
+  if(_fix.length){ var _m=_fix.map(function(a){ return [a[1],a[0].offsetTop,a[1].offsetHeight]; }); _m.forEach(function(m){ if(m[1]>0) m[0].style.top=Math.max(0,m[1]-m[2]-1)+"px"; }); }
   var rows=[].slice.call(tbl.querySelectorAll("tbody tr"));
   var noBc={}; var _idU=new Set(); (typeof ASSORT!=='undefined'&&ASSORT?ASSORT:[]).forEach(function(r){ if(r&&r.marchio)_idU.add(String(r.marchio).trim().toUpperCase()); }); var _CI=(typeof CAT_CON_IDEALE!=='undefined')?CAT_CON_IDEALE:new Set(window.SV_CATORD_ARR()); lastCells.forEach(function(c){ if(!c||!c.barcode)return; var _cat=String(c.categoria||'').trim().toUpperCase(); var _mar=String(c.marchio||'').trim().toUpperCase(); if(_CI.has(_cat) && !_idU.has(_mar))noBc[c.barcode]=1; });
   rows.forEach(function(tr){ var ref=tr.querySelector("td.mar.ref"); if(!ref)return; var old=ref.querySelector(".badge-noideal"); var any=[].slice.call(tr.querySelectorAll("td.filcol[data-bc]")).some(function(td){return noBc[td.getAttribute("data-bc")];}); if(any&&!old){ var s=document.createElement("span"); s.className="badge-noideal"; s.textContent="senza ideale"; var bb=ref.querySelector("b"); if(bb)bb.appendChild(s); } else if(!any&&old){ old.remove(); } });
