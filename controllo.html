@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StockView — Controllo</title>
+<style>
+  :root{--bg:#0f1720;--panel:#16212e;--panel2:#1c2a3a;--line:#26384c;--txt:#e8eef5;--muted:#8aa0b6;--accent:#3da9fc;--ok:#36c98d;--bad:#ff6b6b;--warn:#f5a524}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+  header{display:flex;align-items:center;gap:18px;padding:12px 22px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20}
+  .brand{display:flex;align-items:center;gap:10px}
+  .dot{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+  h1{font-size:17px;margin:0}
+  nav{display:flex;gap:6px}
+  nav a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:600;padding:4px 8px;border-radius:8px}
+  nav a.cur{color:var(--accent);background:rgba(61,169,252,.1)}
+  .spacer{flex:1}
+  .rightlink{color:var(--muted);text-decoration:none;font-size:13px;font-weight:600;margin-right:14px}
+  .who{color:var(--muted);font-size:12.5px}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 12px;cursor:pointer}
+  .wrap{padding:18px 22px;max-width:1400px}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+  .tabs button{background:none;border:none;color:var(--muted);font-weight:700;font-size:14px;padding:8px 14px;cursor:pointer;border-bottom:2px solid transparent}
+  .tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+  .bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  select,input{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 10px;font-size:13px}
+  .btn{background:var(--accent);border:none;color:#04121f;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
+  h2{font-size:15px;margin:26px 0 10px}
+  .sub{color:var(--muted);font-size:12.5px;margin:-4px 0 10px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .card .n{font-size:26px;font-weight:800}
+  .card .l{color:var(--muted);font-size:12px;margin-top:2px}
+  .card.bad .n{color:var(--bad)} .card.warn .n{color:var(--warn)} .card.ok .n{color:var(--ok)}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  th{background:var(--panel2);color:var(--muted);text-align:left;padding:8px 10px;font-size:12px}
+  td{padding:7px 10px;border-top:1px solid var(--line);vertical-align:top}
+  td.num,th.num{text-align:right}
+  .empty{color:var(--muted);padding:16px;text-align:center}
+  .tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;background:var(--panel2)}
+  .t-creata{color:var(--ok)} .t-annullata{color:var(--bad)} .t-saltata{color:var(--muted)} .t-trasferita{color:var(--accent)}
+  .t-giacenza{color:var(--warn)} .t-richiesta{color:var(--txt)}
+  a.bc{color:var(--accent);cursor:pointer;text-decoration:none}
+  #login{min-height:100vh;display:none;align-items:center;justify-content:center}
+  #app{display:none}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer;color:var(--txt)}
+  .chip.on{border-color:var(--accent);color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="login"><div class="card" style="width:340px"><div class="brand" style="margin-bottom:12px"><div class="dot">S</div><h1>StockView</h1></div><p class="who">Devi accedere.</p><p><a href="presenza.html" style="color:var(--accent)">Vai al login</a></p></div></div>
+<div id="app">
+  <header>
+    <div class="brand"><div class="dot">S</div><h1>StockView</h1></div>
+    <nav>
+      <a href="presenza.html">Controllo presenza</a>
+      <a href="assortimento.html">Assortimento ideale</a>
+      <a href="ricircolo.html">Ricircolo</a>
+      <a href="aggiornamenti.html">Aggiornamenti</a>
+      <a href="controllo.html" class="cur">Controllo</a>
+    </nav>
+    <div class="spacer"></div>
+    <a href="impostazioni.html" class="rightlink">Impostazioni</a>
+    <span class="who" id="who"></span>
+    <button class="ghost" id="logout">Esci</button>
+  </header>
+  <div class="wrap">
+    <div style="font-size:18px;font-weight:700;margin-bottom:4px">🩺 Controllo</div>
+    <div class="sub" style="margin:0 0 12px">Pagina riservata agli amministratori. Versione beta.</div>
+    <div class="tabs" id="tabs"></div>
+    <div id="content"><div class="empty">Caricamento…</div></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://exrlurfvydxrqfzjdobp.supabase.co";
+const SUPABASE_KEY="sb_publishable_0mNbCOZLSV-ug9iJ9jLrNA_RabyY_LM";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=function(s){return document.querySelector(s);};
+function esc(s){s=String(s==null?"":s);return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+var FN={D:"Catania",I:"Portali",G:"Giarre",Z:"Viale Africa",C:"Acireale",E:"Augusta",H:"Lentini",B:"Paternò",A:"Deposito"};
+function fil(c){return FN[c]||c||"";}
+function toDate(ts){ if(!ts)return null; var s=String(ts); if(!/[zZ]|[+-]\d\d(:?\d\d)?$/.test(s)) s=s.replace(" ","T")+"Z"; else s=s.replace(" ","T"); var d=new Date(s); return isNaN(d.getTime())?null:d; }
+function fmt(ts){ var d=toDate(ts); return d?d.toLocaleString("it-IT",{timeZone:"Europe/Rome",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""; }
+function fmtDay(s){ s=String(s||"").slice(0,10); var p=s.split("-"); return p.length===3?p[2]+"/"+p[1]:s; }
+function desc(x){ return [x.marchio,x.modello,x.colore].filter(Boolean).join(" · "); }
+function daysAgo(n){ var d=new Date(Date.now()-n*86400000); return d.toISOString().slice(0,10); }
+function tbl(head,rows,numCols){ numCols=numCols||[]; if(!rows.length)return '<div class="empty">Nessun dato.</div>'; return '<table><thead><tr>'+head.map(function(h,i){return '<th'+(numCols.indexOf(i)>=0?' class="num"':'')+'>'+h+'</th>';}).join("")+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(numCols.indexOf(i)>=0?' class="num"':'')+'>'+c+'</td>';}).join("")+'</tr>';}).join("")+'</tbody></table>'; }
+function err(e){ return '<div class="empty" style="color:var(--bad)">Errore: '+esc(String((e&&e.message)||e))+'</div>'; }
+
+var TIPI={
+  sovrapposte:{nome:"Richieste sovrapposte",d:"Più pezzi richiesti in uscita da una filiale di quanti ne abbia disponibili."},
+  annullata_lampo:{nome:"Annullata entro 24 ore",d:"Richiesta nata e annullata dal sistema in meno di un giorno."},
+  andata_ritorno:{nome:"Andata e ritorno",d:"Stesso barcode spostato da A a B e da B ad A entro 14 giorni."},
+  trovato_fermo:{nome:"Trovato e fermo",d:"Segnato come trovato da oltre 5 giorni e non ancora trasferito."},
+  destinazione_coperta:{nome:"Destinazione già coperta",d:"La filiale di arrivo ha già abbastanza pezzi (o in arrivo) rispetto al target."}
+};
+var REG={R1:"Doppione",R1B:"Doppione esteso",R2:"Fuori ideale",R3:"Modelli End",R3V:"Modelli End (vista)",RSN:"SN"};
+
+// ---- struttura a sezioni: per ora solo "Salute ricircoli" ----
+var SEZIONI=[{id:"ricircoli",label:"Salute ricircoli",render:renderRicircoli}];
+var CUR=null, ALL_ALARMS=[], FTIPO="", PER=7;
+
+async function boot(){
+  const r=await sb.auth.getSession(); const session=r&&r.data&&r.data.session;
+  if(!session){ $("#login").style.display="flex"; return; }
+  var md=session.user.user_metadata||{};
+  if(md.role!=="admin"){ location.replace("ricircolo.html?denied=1"); return; }
+  $("#app").style.display="block"; $("#who").textContent=session.user.email;
+  $("#logout").addEventListener("click",async function(){ await sb.auth.signOut(); location.href="presenza.html"; });
+  $("#tabs").innerHTML=SEZIONI.map(function(s){return '<button data-id="'+s.id+'">'+esc(s.label)+'</button>';}).join("");
+  $("#tabs").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ selectSez(b.getAttribute("data-id")); }; });
+  selectSez(SEZIONI[0].id);
+}
+function selectSez(id){ CUR=id; $("#tabs").querySelectorAll("button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-id")===id); }); var s=SEZIONI.filter(function(x){return x.id===id;})[0]; $("#content").innerHTML='<div class="empty">Caricamento…</div>'; s.render($("#content")); }
+
+// ================= Salute ricircoli =================
+async function renderRicircoli(host){
+  try{
+    var since=daysAgo(Math.max(PER,7));
+    var q=await Promise.all([
+      sb.from("ricircoli").select("id,stato,creato_il,trovato_il,regola,filiale_da,filiale_a,note,disp_da_nt").in("stato",["pending","trovato"]),
+      sb.from("ricircoli").select("id,note,disp_da_nt").eq("stato","non_trovato"),
+      sb.from("ricircoli_kpi_giorno").select("*").gte("giorno",daysAgo(PER)).order("giorno",{ascending:false}),
+      sb.from("ricircoli_allarmi").select("*").gte("giorno",daysAgo(PER)).order("giorno",{ascending:false}).order("tipo").limit(3000)
+    ]);
+    q.forEach(function(r){ if(r.error)throw r.error; });
+    var open=q[0].data||[], nt=q[1].data||[], kpi=q[2].data||[], al=q[3].data||[];
+    ALL_ALARMS=al;
+    var now=Date.now(), pend=open.filter(function(x){return x.stato==="pending";}), trov=open.filter(function(x){return x.stato==="trovato";});
+    var etaMed=pend.length?Math.round(pend.reduce(function(a,x){var d=toDate(x.creato_il);return a+(d?(now-d.getTime())/86400000:0);},0)/pend.length*10)/10:0;
+    var fermi=trov.filter(function(x){var d=toDate(x.trovato_il);return d&&(now-d.getTime())>5*86400000;}).length;
+    var bloccati=nt.filter(function(x){return x.disp_da_nt!=null && String(x.note||"").indexOf("Blocco Non trovato rimosso")<0;}).length;
+    var oggi=new Date().toISOString().slice(0,10);
+    var allOggi=al.filter(function(x){return String(x.giorno).slice(0,10)===oggi;}).length;
+    function card(n,l,cls){return '<div class="card'+(cls?" "+cls:"")+'"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>';}
+    var html='<div class="bar"><span class="who">Periodo:</span><select id="selPer"><option value="7">ultimi 7 giorni</option><option value="14">ultimi 14 giorni</option><option value="30">ultimi 30 giorni</option></select><button class="btn" id="btnRef">Aggiorna</button></div>';
+    html+='<div class="cards">'
+      +card(pend.length,"In attesa (da trovare)")
+      +card(trov.length,"Trovati, da trasferire")
+      +card(fermi,"Trovati fermi da più di 5 giorni",fermi?"warn":"ok")
+      +card(etaMed,"Giorni medi di attesa (in attesa)")
+      +card(bloccati,"Non trovati in attesa di correzione")
+      +card(allOggi,"Allarmi di oggi",allOggi?"bad":"ok")
+      +'</div>';
+    html+='<h2>Andamento giornaliero</h2><div class="sub">Creati = nuove richieste; trasferiti = chiuse a buon fine; annullati dal sistema; "lampo" = annullati entro 24 ore dalla nascita (segnale di instabilità).</div>';
+    html+=tbl(["Giorno","Creati","Trasferiti","Annullati dal sistema","Annullati entro 24 ore","Non trovati","Allarmi"],
+      kpi.map(function(k){ return [fmtDay(k.giorno),k.creati,k.trasferiti,k.annullati_auto,(k.annullati_lampo>0?'<b style="color:var(--warn)">'+k.annullati_lampo+'</b>':0),k.non_trovati,(k.allarmi>0?'<b style="color:var(--bad)">'+k.allarmi+'</b>':0)]; }),[1,2,3,4,5,6]);
+    html+='<h2>Allarmi</h2><div class="sub">Controlli automatici eseguiti a ogni caricamento notturno. Clic su un barcode per vedere la sua cronologia.</div><div class="chips" id="chipTipo"></div><div id="alarmTable"></div>';
+    html+='<h2>Cronologia di un barcode</h2><div class="sub">Richieste, decisioni del generatore e variazioni di giacenza in ordine di tempo. Diario e storico giacenze partono dalla prima notte dopo l\'attivazione.</div>'
+      +'<div class="bar"><input id="inBc" placeholder="Barcode" style="width:220px"><button class="btn" id="btnBc">Cerca</button></div><div id="bcOut"></div>';
+    host.innerHTML=html;
+    $("#selPer").value=String(PER);
+    $("#selPer").onchange=function(){ PER=parseInt(this.value,10); renderRicircoli(host); };
+    $("#btnRef").onclick=function(){ renderRicircoli(host); };
+    $("#btnBc").onclick=function(){ cercaBarcode($("#inBc").value); };
+    $("#inBc").onkeydown=function(e){ if(e.key==="Enter")cercaBarcode(this.value); };
+    drawAlarms();
+  }catch(e){ host.innerHTML=err(e); }
+}
+function drawAlarms(){
+  var counts={}; ALL_ALARMS.forEach(function(a){counts[a.tipo]=(counts[a.tipo]||0)+1;});
+  var chips='<span class="chip'+(FTIPO===""?" on":"")+'" data-t="">Tutti ('+ALL_ALARMS.length+')</span>'+Object.keys(TIPI).map(function(t){return '<span class="chip'+(FTIPO===t?" on":"")+'" data-t="'+t+'" title="'+esc(TIPI[t].d)+'">'+esc(TIPI[t].nome)+' ('+(counts[t]||0)+')</span>';}).join("");
+  $("#chipTipo").innerHTML=chips;
+  $("#chipTipo").querySelectorAll(".chip").forEach(function(c){ c.onclick=function(){ FTIPO=c.getAttribute("data-t"); drawAlarms(); }; });
+  var rows=ALL_ALARMS.filter(function(a){return !FTIPO||a.tipo===FTIPO;});
+  $("#alarmTable").innerHTML=tbl(["Giorno","Tipo","Barcode","Articolo","Da → A","Dettaglio"],
+    rows.map(function(a){ return [fmtDay(a.giorno),esc((TIPI[a.tipo]||{nome:a.tipo}).nome),'<a class="bc" data-bc="'+esc(a.barcode)+'">'+esc(a.barcode)+'</a>',esc(desc(a)),esc(fil(a.filiale_da))+(a.filiale_a?" → "+esc(fil(a.filiale_a)):""),esc(a.dettaglio)]; }));
+  $("#alarmTable").querySelectorAll("a.bc").forEach(function(l){ l.onclick=function(){ var b=l.getAttribute("data-bc"); $("#inBc").value=b; cercaBarcode(b); $("#inBc").scrollIntoView({behavior:"smooth",block:"center"}); }; });
+}
+async function cercaBarcode(bc){
+  bc=String(bc||"").trim(); var out=$("#bcOut"); if(!bc){ out.innerHTML=""; return; }
+  out.innerHTML='<div class="empty">Ricerca…</div>';
+  try{
+    var q=await Promise.all([
+      sb.from("ricircoli").select("*").eq("barcode",bc).order("creato_il"),
+      sb.from("ricircoli_log").select("*").eq("barcode",bc).order("quando").limit(500),
+      sb.from("ricircoli_giacenze_storico").select("*").eq("barcode",bc).order("quando").limit(2000)
+    ]);
+    q.forEach(function(r){ if(r.error)throw r.error; });
+    var ric=q[0].data||[], log=q[1].data||[], sto=q[2].data||[], ev=[];
+    ric.forEach(function(r){
+      var rr=(r.regola||"?")+" "+fil(r.filiale_da)+" → "+fil(r.filiale_a);
+      ev.push({t:toDate(r.creato_il),k:"richiesta",x:"Richiesta creata ("+rr+")"});
+      if(r.trovato_il) ev.push({t:toDate(r.trovato_il),k:"richiesta",x:"Segnata trovata dal negozio ("+rr+")"});
+      if(["trasferito","annullato","non_trovato"].indexOf(r.stato)>=0) ev.push({t:toDate(r.aggiornato_il),k:"richiesta",x:"Richiesta "+r.stato.replace("_"," ")+" ("+rr+")"+(r.note?": "+r.note:"")});
+    });
+    log.forEach(function(l){
+      var n=" — mittente "+(l.disp_da==null?"?":l.disp_da)+" (target "+(l.target_da==null?"?":l.target_da)+"), destinazione "+(l.disp_a==null?"?":l.disp_a)+" + "+(l.in_arrivo_a==null?"?":l.in_arrivo_a)+" in arrivo (target "+(l.target_a==null?"?":l.target_a)+")";
+      ev.push({t:toDate(l.quando),k:l.evento,x:"Diario: "+l.evento+" "+(l.regola||"")+" "+fil(l.filiale_da)+" → "+fil(l.filiale_a)+(l.motivo?" ["+l.motivo+"]":"")+n});
+    });
+    var prev={};
+    sto.forEach(function(s){ var p=prev[s.filiale]; ev.push({t:toDate(s.quando),k:"giacenza",x:"Giacenza "+fil(s.filiale)+": disponibili "+s.disp+(p?" (prima "+p.disp+")":"")+", in arrivo "+s.in_arrivo+(p?" (prima "+p.in_arrivo+")":"")}); prev[s.filiale]={disp:s.disp,in_arrivo:s.in_arrivo}; });
+    ev=ev.filter(function(e){return e.t;}).sort(function(a,b){return a.t-b.t;});
+    var head=ric.length?'<div class="sub"><b>'+esc(desc(ric[0]))+'</b> — '+ric.length+' richieste in totale</div>':'';
+    out.innerHTML=head+tbl(["Quando","Tipo","Cosa è successo"],ev.map(function(e){ return [fmt(e.t),'<span class="tag t-'+e.k+'">'+esc(e.k)+'</span>',esc(e.x)]; }));
+  }catch(e){ out.innerHTML=err(e); }
+}
+boot();
+</script>
+</body>
+</html>

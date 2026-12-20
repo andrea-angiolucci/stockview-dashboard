@@ -659,5 +659,7 @@ document.addEventListener("click",function(e){
 })();
 </script>
 
+<!-- sv-nav-controllo -->
+<script>(async function(){try{var s=(typeof sb!=='undefined')?sb:null;if(!s)return;var r=await s.auth.getSession();var u=r&&r.data&&r.data.session&&r.data.session.user;var role=u&&u.user_metadata&&u.user_metadata.role;if(role!=='admin')return;var nv=document.querySelector('nav a[href="aggiornamenti.html"]');if(!nv||document.querySelector('nav a[href="controllo.html"]'))return;var a=document.createElement('a');a.href='controllo.html';a.textContent='Controllo';nv.insertAdjacentElement('afterend',a);}catch(e){}})();</script>
 </body>
 </html>
