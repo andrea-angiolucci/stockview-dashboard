@@ -82,8 +82,8 @@ const $=function(s){return document.querySelector(s);};
 function esc(s){s=String(s==null?"":s);return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 var FN={D:"Catania",I:"Portali",G:"Giarre",Z:"Viale Africa",C:"Acireale",E:"Augusta",H:"Lentini",B:"Paternò",A:"Deposito"};
 function fil(c){return FN[c]||c||"";}
-function toDate(ts){ if(!ts)return null; var s=String(ts); if(!/[zZ]|[+-]\d\d(:?\d\d)?$/.test(s)) s=s.replace(" ","T")+"Z"; else s=s.replace(" ","T"); var d=new Date(s); return isNaN(d.getTime())?null:d; }
-function fmt(ts){ var d=toDate(ts); return d?d.toLocaleString("it-IT",{timeZone:"Europe/Rome",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""; }
+function toDate(ts){ if(!ts)return null; if(ts instanceof Date)return ts; var s=String(ts); if(!/[zZ]|[+-]\d\d(:?\d\d)?$/.test(s)) s=s.replace(" ","T")+"Z"; else s=s.replace(" ","T"); var d=new Date(s); return isNaN(d.getTime())?null:d; }
+function fmt(ts){ var d=toDate(ts); return d?d.toLocaleString("it-IT",{timeZone:"Europe/Rome",day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"}):""; }
 function fmtDay(s){ s=String(s||"").slice(0,10); var p=s.split("-"); return p.length===3?p[2]+"/"+p[1]:s; }
 function desc(x){ return [x.marchio,x.modello,x.colore].filter(Boolean).join(" · "); }
 function daysAgo(n){ var d=new Date(Date.now()-n*86400000); return d.toISOString().slice(0,10); }
