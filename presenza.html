@@ -530,7 +530,8 @@ function svOrdPlanCassetto(nc,D,dTgt,arrDep,arrMap,rimp,rcPool){
     var ur=Math.min(r,rc); r-=ur; rc-=ur;
     if(r>0){ if(a>0) resToDep+=r; else direct.push({fil:x.fil,neg:x.neg,q:r}); }
   }
-  var depOrder=Math.max(0,dTgt-D-arrDep-exc)+resToDep;
+  /* gli arrivi del negozio NON riducono l'ordine al deposito: se arrivano dopo il rimpiazzo, il doppione lo sistemano i ricircoli */
+  var depOrder=Math.max(0,dTgt-D-arrDep)+resToDep;
   return {t:t,direct:direct,depOrder:depOrder,depAfter:D};
 }
 $("#ordine").addEventListener("click",async()=>{
