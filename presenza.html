@@ -512,6 +512,27 @@ $("#dlMatrix").addEventListener("click",function(){
   }catch(e){alert("Errore export matrice: "+e);}
 });
 
+
+/* Pianificazione ordine per barcode CON CASSETTO in deposito (decisione Andrea 21/12/2026):
+   il deposito manda SEMPRE i pezzi ai negozi con buco (anche se il negozio ha gia' un arrivo, perche' il pezzo del deposito arriva prima);
+   il rimpiazzo si ordina al DEPOSITO. Gli arrivi del negozio coprono il suo buco residuo; se avanzano, riducono l'ordine al deposito.
+   in: nc=[{fil,neg,nd}] gia' in ordine di priorita'; D=disp deposito; dTgt=riserva deposito; arrDep=arrivi al deposito;
+       arrMap={fil:arrivi}; rimp={fil:rimpiazzi gia' generati/eseguiti}; rcPool=pezzi coperti da ricircoli.
+   out: {t:{fil:pezzi dal deposito}, direct:[{fil,neg,q}], depOrder:n, depAfter:n} */
+function svOrdPlanCassetto(nc,D,dTgt,arrDep,arrMap,rimp,rcPool){
+  var t={}, i, x, r, u;
+  for(i=0;i<nc.length;i++){ x=nc[i]; u=Math.min(x.nd,(rimp&&rimp[x.fil])||0,D); if(u>0){ t[x.fil]=u; D-=u; } }
+  for(i=0;i<nc.length;i++){ x=nc[i]; r=x.nd-(t[x.fil]||0); u=Math.min(r,D); if(u>0){ t[x.fil]=(t[x.fil]||0)+u; D-=u; } }
+  var direct=[], exc=0, resToDep=0, rc=rcPool||0;
+  for(i=0;i<nc.length;i++){
+    x=nc[i]; r=x.nd-(t[x.fil]||0); var a=(arrMap&&arrMap[x.fil])||0;
+    var ua=Math.min(r,a); r-=ua; exc+=a-ua;
+    var ur=Math.min(r,rc); r-=ur; rc-=ur;
+    if(r>0){ if(a>0) resToDep+=r; else direct.push({fil:x.fil,neg:x.neg,q:r}); }
+  }
+  var depOrder=Math.max(0,dTgt-D-arrDep-exc)+resToDep;
+  return {t:t,direct:direct,depOrder:depOrder,depAfter:D};
+}
 $("#ordine").addEventListener("click",async()=>{
   if(!lastCells.length){alert("Nessun dato: applica un filtro.");return;}
   const ob=$("#ordine"),lab=ob.textContent; ob.disabled=true; ob.textContent="Calcolo…";
@@ -523,9 +544,10 @@ $("#ordine").addEventListener("click",async()=>{
     const needCells={}, meta={};
     lastCells.forEach(c=>{ if(!meta[c.barcode])meta[c.barcode]={fornitore:c.fornitore,marchio:c.marchio,tipo_lenti:c.tipo_lenti,categoria:c.categoria,modello:c.modello,colore:c.colore,calibro:c.calibro}; if(inclBuchi && (!FILTERS.msOrdCat || FILTERS.msOrdCat.selected.has(c.categoria))){ const nd=Math.max(0,effTargetActive(c)-c.disponibile); if(nd>0)(needCells[c.barcode]=needCells[c.barcode]||[]).push({neg:c.negozio,fil:c.filiale,nd:nd}); } });
     const bcs=[...new Set(lastCells.map(c=>c.barcode))];
-    const inarr={}, depoDisp={}, zDisp={}, dispMap={};
-    const gi=await svFetchAll("giacenze","barcode,filiale,quantita_disponibile,quantita_in_arrivo",bcs);
-    gi.forEach(g=>{ inarr[g.barcode]=(inarr[g.barcode]||0)+(g.quantita_in_arrivo||0); if(g.filiale==="A")depoDisp[g.barcode]=(depoDisp[g.barcode]||0)+(g.quantita_disponibile||0); if(g.filiale==="Z")zDisp[g.barcode]=(zDisp[g.barcode]||0)+(g.quantita_disponibile||0); dispMap[g.barcode+"|"+g.filiale]=(g.quantita_disponibile||0); });
+    const inarr={}, depoDisp={}, zDisp={}, dispMap={}, arrMap={}, cass={}, rimpMap={};
+    const gi=await svFetchAll("giacenze","barcode,filiale,quantita_disponibile,quantita_in_arrivo,personale",bcs);
+    try{ const _rr=await svFetchAll("rimpiazzi_deposito","barcode,filiale_dest,stato",bcs); _rr.forEach(r=>{ if(r.stato==="attesa_conferma"||r.stato==="da_fare"){ (rimpMap[r.barcode]=rimpMap[r.barcode]||{}); rimpMap[r.barcode][r.filiale_dest]=(rimpMap[r.barcode][r.filiale_dest]||0)+1; } }); }catch(_e){}
+    gi.forEach(g=>{ arrMap[g.barcode]=arrMap[g.barcode]||{}; arrMap[g.barcode][g.filiale]=(arrMap[g.barcode][g.filiale]||0)+(g.quantita_in_arrivo||0); if(g.filiale==="A" && String(g.personale||"").trim()!=="")cass[g.barcode]=1; inarr[g.barcode]=(inarr[g.barcode]||0)+(g.quantita_in_arrivo||0); if(g.filiale==="A")depoDisp[g.barcode]=(depoDisp[g.barcode]||0)+(g.quantita_disponibile||0); if(g.filiale==="Z")zDisp[g.barcode]=(zDisp[g.barcode]||0)+(g.quantita_disponibile||0); dispMap[g.barcode+"|"+g.filiale]=(g.quantita_disponibile||0); });
     const filNome={B:"Paternò",C:"Acireale",D:"Catania",E:"Augusta",G:"Giarre",H:"Lentini",I:"Portali",Z:"Viale Africa",A:"Deposito"};
     const rows=[];
     bcs.forEach(bc=>{
@@ -538,10 +560,16 @@ $("#ordine").addEventListener("click",async()=>{
       if(inclBuchi && catOk){
         const nc=(needCells[bc]||[]).slice();
         const zt=effTargetExtra(bc,"Z"), zN=Math.max(0,zt-(zDisp[bc]||0)); if(zN>0)nc.push({neg:"Viale Africa",fil:"Z",nd:zN});
-        let cov=ia+depoSurplus+((RC.covered[bc])||0);
         nc.sort((a,b)=>(ms[b.neg]||0)-(ms[a.neg]||0) || (vfiliale[b.fil]||0)-(vfiliale[a.fil]||0) || String(a.neg).localeCompare(String(b.neg)));
+        if(cass[bc]){
+          const am=arrMap[bc]||{}, pl=svOrdPlanCassetto(nc,dDisp,dTgt,am["A"]||0,am,rimpMap[bc]||{},(RC.covered[bc])||0);
+          pl.direct.forEach(d=>addO(d.fil,d.neg,d.q,false));
+          if(pl.depOrder>0)addO("A","Deposito",pl.depOrder,false);
+        } else {
+        let cov=ia+depoSurplus+((RC.covered[bc])||0);
         nc.forEach(x=>{ const use=Math.min(x.nd,cov); cov-=use; if(x.nd-use>0)addO(x.fil,x.neg,x.nd-use,false); });
         const depoOrder=Math.max(0,dTgt-dDisp); if(depoOrder>0)addO("A","Deposito",depoOrder,false);
+        }
       }
       if(catOk){ ["B","C","D","E","G","H","I","Z","A"].forEach(fil=>{ const mo=ORD[bc+"|"+fil]||0; if(mo>0)addO(fil,filNome[fil]||fil,mo,true); }); }
       Object.keys(acc).forEach(fil=>{ const a=acc[fil]; rows.push(Object.assign({},m,{barcode:bc,negozio:a.neg,filiale:fil,qta:a.qta,manuale:a.manuale,buchi:totNeed,inarrivo:ia,deposito:dDisp,disp:dispMap[bc+"|"+fil]||0})); });
