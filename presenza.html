@@ -384,7 +384,7 @@ async function gCatList(f,m,t){ var cats=await gDistinctG("categoria",f,m,t); va
 async function loadFilters(){
   const {data}=await sb.from("assortimento_marchio").select("fornitore,marchio,tipo_lenti,filiale,qty_ideale");
   const A=data||[]; ASSORT=A;
-  try{ window.__IDEALQTY={}; A.forEach(function(r){ if(r&&r.marchio&&r.filiale!=null){ var _k=String(r.marchio).trim().toUpperCase()+"|"+String(r.tipo_lenti||"").trim().toUpperCase()+"|"+String(r.filiale).trim().toUpperCase(); var _q=+r.qty_ideale||0; if(_q>(window.__IDEALQTY[_k]||0))window.__IDEALQTY[_k]=_q; } }); }catch(_e){}
+  try{ window.__IDEALQTY={}; A.forEach(function(r){ if(r&&r.marchio&&r.filiale!=null){ var _k=String(r.marchio).trim().toUpperCase()+"|"+String(r.tipo_lenti||"").trim().toUpperCase()+"|"+String(r.filiale).trim().toUpperCase(); var _q=+r.qty_ideale||0; if(_q>(window.__IDEALQTY[_k]||0))window.__IDEALQTY[_k]=_q; } }); /* ECCEZIONE clip-on MOSCOT: ideale = quello vista */ Object.keys(window.__IDEALQTY).forEach(function(k){ if(k.indexOf("MOSCOT|VISTA|")===0){ window.__IDEALQTY["MOSCOT|CLIP - ON|"+k.slice(13)]=window.__IDEALQTY[k]; } }); }catch(_e){}
   mkFilter("msFornitore","Fornitore",await svFornitori());
   mkFilter("msMarchio","Marchio",await svMarchi([]));
   mkFilter("msTipo","Tipo lenti",await svTipi([],[]));
