@@ -224,7 +224,7 @@ async function run(){
   let all=[], done=0;
   for(const m of marchi){
     const {data,error}=await sb.rpc("presenza_celle2",{p_marchi:[m],p_tipi:null,p_categorie:null,p_fornitori:null}).range(0,49999);
-    if(!error&&data) all.push.apply(all,data);
+    if(!error&&data) all.push.apply(all,data.filter(function(r){return String(r.tipo_lenti||"").toLowerCase()!=="clip - on";})); /* clip-on Moscot fuori dai ricircoli */
     done++;
     $("#body").innerHTML='<div class="empty">Calcolo ricircolo… <b>'+done+'/'+marchi.length+'</b> linee</div>';
   }
