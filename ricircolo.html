@@ -429,6 +429,7 @@ function render(){
    +"#body table td .rcBtn.is-error{animation:rcErrFlash .6s ease;background:rgba(255,107,107,.35)}";
   document.head.appendChild(st);
 }catch(e){} })();
+document.addEventListener("click",function(e){ var t=e.target.closest&&e.target.closest(".rcProvaBtn"); if(t){ e.preventDefault(); rcProva(t.dataset.id); } });
 function rcActionBtns(r){
   var out="";
   function b(act,cls,label){ return '<button type="button" class="rcBtn rcAct '+cls+'" data-id="'+r.id+'" data-act="'+act+'">'+label+'</button>'; }
@@ -440,6 +441,7 @@ function rcActionBtns(r){
     out+=(out?" ":"")+'<button type="button" class="rcBtn rcDel" data-id="'+r.id+'" title="Annulla">🗑</button>';
   } else if(showVend){
     out=b("trovato","rcFound","✓ Trovato")+" "+b("non_trovato","rcNot","✗ Non trovato");
+    if(r.stato==="pending" && r.filiale_da===RC_FILIALE) out+=' <button type="button" class="rcBtn rcProvaBtn" data-id="'+r.id+'" title="Il pezzo \u00e8 stato chiesto per un cliente">\ud83d\udc64 Cliente in prova</button>';
   } else if(showVendReset){
     out=b("pending","rcReset","↩ Ripristina");
   }
