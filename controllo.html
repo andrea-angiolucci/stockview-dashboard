@@ -100,7 +100,7 @@ var TIPI={
 var REG={R1:"Doppione",R1B:"Doppione esteso",R2:"Fuori ideale",R3:"Modelli End",R3V:"Modelli End (vista)",RSN:"SN"};
 
 // ---- struttura a sezioni: per ora solo "Salute ricircoli" ----
-var SEZIONI=[{id:"ricircoli",label:"Salute ricircoli",render:renderRicircoli}];
+var SEZIONI=[{id:"ricircoli",label:"Salute ricircoli",render:renderRicircoli},{id:"prove",label:"Ricircoli in prova cliente",render:renderProve}];
 var CUR=null, ALL_ALARMS=[], FTIPO="", PER=7;
 
 async function boot(){
@@ -115,6 +115,49 @@ async function boot(){
   selectSez(SEZIONI[0].id);
 }
 function selectSez(id){ CUR=id; $("#tabs").querySelectorAll("button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-id")===id); }); var s=SEZIONI.filter(function(x){return x.id===id;})[0]; $("#content").innerHTML='<div class="empty">Caricamento…</div>'; s.render($("#content")); }
+
+// ================= Ricircoli in prova cliente =================
+var FILN={A:"Deposito",B:"Paternò",C:"Acireale",D:"Catania",E:"Augusta",G:"Giarre",H:"Lentini",I:"Portali",Z:"Viale Africa"};
+var PROVE_PER=30;
+async function renderProve(host){
+  try{
+    var oggi=new Date().toISOString().slice(0,10);
+    var pr=await sb.from("ricircoli_prova").select("*").gte("creato_il",daysAgo(PROVE_PER)).order("creato_il",{ascending:false}).limit(1000);
+    if(pr.error)throw pr.error;
+    var P=pr.data||[], bcs=Array.from(new Set(P.map(function(x){return x.barcode;}))), ids=P.map(function(x){return x.ricircolo_id;}).filter(Boolean);
+    var gi=[], ri=[], rp=[];
+    for(var i=0;i<bcs.length;i+=100){
+      var part=bcs.slice(i,i+100);
+      var g=await sb.from("giacenze").select("barcode,filiale,quantita_disponibile").in("barcode",part).in("filiale",["A"].concat(Object.keys(FILN))); if(g.error)throw g.error; gi=gi.concat(g.data||[]);
+      var p2=await sb.from("ricircoli").select("id,barcode,filiale_da,filiale_a,stato,creato_il").in("barcode",part).eq("stato","pending"); if(p2.error)throw p2.error; rp=rp.concat(p2.data||[]);
+    }
+    for(var j=0;j<ids.length;j+=100){ var m=await sb.from("ricircoli").select("id,marchio,modello,colore").in("id",ids.slice(j,j+100)); if(m.error)throw m.error; ri=ri.concat(m.data||[]); }
+    var disp={}; gi.forEach(function(g){ disp[g.barcode+"|"+g.filiale]=g.quantita_disponibile||0; });
+    var info={}; ri.forEach(function(x){ info[x.id]=x; });
+    var rows=P.map(function(p){
+      var scaduta=String(p.scade_il).slice(0,10)<=oggi, dNow=disp[p.barcode+"|"+p.filiale_da]||0, venduto=dNow<p.disp_iniziale;
+      var stato=venduto?"venduto":(scaduta?"scaduta":"attiva");
+      var ancora=rp.some(function(x){return x.barcode===p.barcode&&x.filiale_da===p.filiale_da&&x.filiale_a===p.filiale_a;});
+      var gg=Math.ceil((new Date(String(p.scade_il).slice(0,10)).getTime()-new Date(oggi).getTime())/86400000);
+      return {p:p,stato:stato,dep:disp[p.barcode+"|A"]||0,ancora:ancora,gg:gg,inf:info[p.ricircolo_id]||{}};
+    });
+    var att=rows.filter(function(x){return x.stato==="attiva";}), ven=rows.filter(function(x){return x.stato==="venduto";}), sca=rows.filter(function(x){return x.stato==="scaduta";});
+    var inScad=att.filter(function(x){return x.gg<=3;}).length, bucoFermo=att.filter(function(x){return x.dep<=0;}).length;
+    var riprop=sca.filter(function(x){return x.ancora;}).length;
+    function card(n,l,cls){return '<div class="card'+(cls?" "+cls:"")+'"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>';}
+    var html='<div class="bar"><span class="who">Periodo:</span><select id="selPP"><option value="14">ultimi 14 giorni</option><option value="30">ultimi 30 giorni</option><option value="90">ultimi 90 giorni</option></select><button class="btn" id="btnPP">Aggiorna</button></div>';
+    html+='<div class="cards">'+card(att.length,"Prove attive (ricircolo bloccato)")+card(inScad,"In scadenza entro 3 giorni",inScad?"warn":"ok")+card(bucoFermo,"Attive con buco non riordinato (deposito senza stock)",bucoFermo?"warn":"ok")+card(ven.length,"Chiuse: pezzo venduto o prenotato")+card(sca.length,"Scadute (pezzo non venduto)")+card(riprop,"Scadute e già riproposte dal ricircolo")+'</div>';
+    html+='<h2>Prove</h2><div class="sub">Il ricircolo di questi pezzi resta fermo finché la prova è attiva. Finisce da sola alla vendita/prenotazione del pezzo (l\'ordine nel negozio di partenza riparte) o alla scadenza dei 14 giorni (il ricircolo viene riproposto). "Buco non riordinato" = il negozio di partenza non ha il pezzo e il deposito non ha stock da mandare.</div>';
+    var ord={attiva:0,scaduta:1,venduto:2}; rows.sort(function(a,b){return ord[a.stato]-ord[b.stato]||a.gg-b.gg;});
+    var lab={attiva:'<b style="color:var(--ok)">Attiva</b>',venduto:'Venduto/prenotato',scaduta:'<b style="color:var(--warn)">Scaduta</b>'};
+    html+=tbl(["Stato","Pezzo","Barcode","Ha il pezzo","Negozio di partenza","Cliente","Codice Focus","Operatore","Creata","Scade","Giorni","Deposito","Buco non riordinato","Ricircolo riproposto"],
+      rows.map(function(x){ var p=x.p, i=x.inf; return [lab[x.stato],esc([i.marchio,i.modello,i.colore].filter(Boolean).join(" ")),esc(p.barcode),FILN[p.filiale_da]||p.filiale_da,FILN[p.filiale_a]||p.filiale_a,esc(p.cliente_nome),esc(p.cliente_codice),esc(p.operatore),fmtDay(p.creato_il),fmtDay(p.scade_il),(x.stato==="attiva"?x.gg:"—"),x.dep,(x.stato==="attiva"?(x.dep<=0?"Sì":"No"):"—"),(x.stato==="scaduta"?(x.ancora?"Sì":"Non ancora"):"—")]; }),[10,11]);
+    host.innerHTML=html;
+    $("#selPP").value=String(PROVE_PER);
+    $("#selPP").onchange=function(){ PROVE_PER=parseInt(this.value,10); renderProve(host); };
+    $("#btnPP").onclick=function(){ renderProve(host); };
+  }catch(e){ host.innerHTML='<div class="empty">Errore: '+esc(String((e&&e.message)||e))+'</div>'; }
+}
 
 // ================= Salute ricircoli =================
 async function renderRicircoli(host){
