@@ -422,6 +422,7 @@ function render(){
    +"#body table td .rcBtn.rcFound{background:rgba(54,201,141,.20);color:var(--ok)}"
    +"#body table td .rcBtn.rcNot{background:rgba(255,107,107,.20);color:var(--bad)}"
    +"#body table td .rcBtn.rcReset{background:rgba(138,160,182,.22);color:var(--muted)}"
+   +"#body table td .rcBtn.rcProvaBtn{background:rgba(91,141,239,.20);color:var(--accent)}"
    +"#body table td .rcBtn.rcDel{background:transparent;border-color:var(--line);color:var(--muted);padding:2px 7px}"
    +"#body table td .rcBtn.is-pressed{box-shadow:inset 0 0 0 2px rgba(0,0,0,.22);filter:brightness(1.12)}"
    +"#body table td .rcBtn.is-loading{opacity:.55;cursor:wait}"
@@ -441,7 +442,7 @@ function rcActionBtns(r){
     out+=(out?" ":"")+'<button type="button" class="rcBtn rcDel" data-id="'+r.id+'" title="Annulla">🗑</button>';
   } else if(showVend){
     out=b("trovato","rcFound","✓ Trovato")+" "+b("non_trovato","rcNot","✗ Non trovato");
-    if(r.stato==="pending" && r.filiale_da===RC_FILIALE) out+=' <button type="button" class="rcBtn rcProvaBtn" data-id="'+r.id+'" title="Il pezzo \u00e8 stato chiesto per un cliente">\ud83d\udc64 Cliente in prova</button>';
+    if(r.stato==="pending" && r.filiale_da===RC_FILIALE) out+=' <button type="button" class="rcBtn rcProvaBtn" data-id="'+r.id+'" title="Il pezzo \u00e8 stato chiesto per un cliente">Cliente in prova</button>';
   } else if(showVendReset){
     out=b("pending","rcReset","↩ Ripristina");
   }
