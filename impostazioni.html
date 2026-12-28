@@ -1127,7 +1127,7 @@ boot();
   if(typeof TABS==='undefined') return;
   var MODS=['A','B','C','G1','ESCLUSO'];
   function e2(s){return (s==null?'':String(s)).replace(/[&<>"]/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
-  var ALERTS=[],RULES=[],PAR={};
+  var ALERTS=[],RULES=[],PAR={},PARD={};
   async function renderIqv(host){
     host.innerHTML='<div style="padding:4px 2px 12px"><button id="iqvRecalc" class="btn" style="width:auto;padding:8px 16px;margin:0">\u21BB Ricalcola IQV ora</button> <span id="iqvRecalcMsg" style="color:var(--muted);font-size:12.5px;margin-left:10px"></span></div>'
       +'<h2 style="margin:10px 0 6px">Alert da regolamentare</h2><div id="iqvAlerts">\u2026</div>'
@@ -1185,17 +1185,18 @@ boot();
     host.querySelectorAll('.iqvRDel').forEach(function(b){ b.onclick=async function(){ if(!confirm('Eliminare questa regola?'))return; try{ await sb.from('iqv_marchi').delete().eq('id',b.dataset.id); loadRules(); }catch(ex){ toast('Errore: '+ex.message,true);} }; });
     document.getElementById('iqvAddBtn').onclick=async function(){ var m=document.getElementById('iqvAddM').value.trim(); if(!m){toast('Marchio?',true);return;} try{ await sb.from('iqv_marchi').upsert({marchio:m,tipo_lenti:document.getElementById('iqvAddT').value,modalita:document.getElementById('iqvAddMod').value,private_label:document.getElementById('iqvAddPl').checked},{onConflict:'marchio,tipo_lenti'}); toast('Aggiunto'); loadRules(); }catch(ex){ toast('Errore: '+ex.message,true);} };
   }
-  async function loadParams(){ var r=await sb.from('iqv_parametri').select('*'); PAR={}; (r.data||[]).forEach(function(p){PAR[p.chiave]=p.valore;}); renderParams(); }
+  async function loadParams(){ var r=await sb.from('iqv_parametri').select('*'); PAR={}; PARD={}; (r.data||[]).forEach(function(p){PAR[p.chiave]=p.valore; PARD[p.chiave]=p.descrizione;}); renderParams(); }
+  function dsc(k){ return PARD[k]?'<div style="color:var(--muted);font-size:11.5px;margin-top:3px">'+e2(PARD[k])+'</div>':''; }
   function nf(id,v,w){ return '<input id="'+id+'" type="number" step="any" value="'+(v==null?'':v)+'" style="width:'+(w||70)+'px;padding:4px 6px">'; }
   function renderParams(){
     var host=document.getElementById('iqvParams'); if(!host)return; var p=PAR; function gg(k){return p[k]||{};}
     var html='<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;max-width:880px;font-size:13px">';
-    html+='<div><b>Pesi</b> (somma=1)<br>Contrib '+nf('pp_c',gg('pesi').contribuzione)+' \u00B7 Anzianit\u00E0 '+nf('pp_a',gg('pesi').anzianita)+' \u00B7 Lavorato '+nf('pp_l',gg('pesi').lavorato)+'</div>';
-    html+='<div><b>Contribuzione \u20AC</b><br>anomalia&lt; '+nf('sc_an',gg('soglie_contribuzione').anomalia_sotto)+' \u00B7 p1&lt; '+nf('sc_1',gg('soglie_contribuzione').p1_max)+' \u00B7 p2\u2264 '+nf('sc_2',gg('soglie_contribuzione').p2_max)+'<br>punteggio anomalia '+nf('sc_ap',p.anomalia_contribuzione_punteggio)+'</div>';
-    html+='<div><b>Anzianit\u00E0 (anni)</b><br>p1\u2264 '+nf('an_1',gg('soglie_anzianita_anni').p1_max)+' \u00B7 p2\u2264 '+nf('an_2',gg('soglie_anzianita_anni').p2_max)+'</div>';
-    html+='<div><b>Modalit\u00E0 B \u2014 soglia</b><br>vecchio se \u2265 '+nf('b_n',p.modalita_b_anni_soglia)+' anni (auto-scalante 31/12)</div>';
-    html+='<div><b>Tagli punteggio\u2192IQV</b><br>IQV1\u2264 '+nf('t_1',gg('tagli_iqv').iqv1_max)+' \u00B7 IQV2\u2264 '+nf('t_2',gg('tagli_iqv').iqv2_max)+'</div>';
-    html+='<div><b>Punteggi lavorato/non</b><br>lavorato '+nf('v_l',gg('punteggi_v3').lavorato)+' \u00B7 non lav. '+nf('v_n',gg('punteggi_v3').non_lavorato)+' \u00B7 private '+nf('v_p',gg('punteggi_v3').private_label)+'</div>';
+    html+='<div><b>Pesi</b> (somma=1)<br>Contrib '+nf('pp_c',gg('pesi').contribuzione)+' \u00B7 Anzianit\u00E0 '+nf('pp_a',gg('pesi').anzianita)+' \u00B7 Lavorato '+nf('pp_l',gg('pesi').lavorato)+dsc('pesi')+'</div>';
+    html+='<div><b>Contribuzione \u20AC</b><br>anomalia&lt; '+nf('sc_an',gg('soglie_contribuzione').anomalia_sotto)+' \u00B7 p1&lt; '+nf('sc_1',gg('soglie_contribuzione').p1_max)+' \u00B7 p2\u2264 '+nf('sc_2',gg('soglie_contribuzione').p2_max)+'<br>punteggio anomalia '+nf('sc_ap',p.anomalia_contribuzione_punteggio)+dsc('soglie_contribuzione')+'</div>';
+    html+='<div><b>Anzianit\u00E0 (anni)</b><br>p1\u2264 '+nf('an_1',gg('soglie_anzianita_anni').p1_max)+' \u00B7 p2\u2264 '+nf('an_2',gg('soglie_anzianita_anni').p2_max)+dsc('soglie_anzianita_anni')+'</div>';
+    html+='<div><b>Modalit\u00E0 B \u2014 soglia</b><br>vecchio se \u2265 '+nf('b_n',p.modalita_b_anni_soglia)+' anni (auto-scalante 31/12)'+dsc('modalita_b_anni_soglia')+'</div>';
+    html+='<div><b>Tagli punteggio\u2192IQV</b><br>IQV1\u2264 '+nf('t_1',gg('tagli_iqv').iqv1_max)+' \u00B7 IQV2\u2264 '+nf('t_2',gg('tagli_iqv').iqv2_max)+dsc('tagli_iqv')+'</div>';
+    html+='<div><b>Punteggi lavorato/non</b><br>lavorato '+nf('v_l',gg('punteggi_v3').lavorato)+' \u00B7 non lav. '+nf('v_n',gg('punteggi_v3').non_lavorato)+' \u00B7 private '+nf('v_p',gg('punteggi_v3').private_label)+dsc('punteggi_v3')+'</div>';
     html+='<div style="grid-column:1/3"><b>Categorie premiate</b> <input id="cat_p" value="'+e2((p.categorie_premiate||[]).join(', '))+'" style="width:60%;padding:4px 6px"></div>';
     html+='<div style="grid-column:1/3"><b>Categorie NON premiate</b> <input id="cat_np" value="'+e2((p.categorie_non_premiate||[]).join(', '))+'" style="width:60%;padding:4px 6px"></div>';
     html+='<div><label><input type="checkbox" id="cat_unk"'+(p.categoria_sconosciuta_premiata?' checked':'')+'> Categoria sconosciuta \u2192 premiata</label></div>';

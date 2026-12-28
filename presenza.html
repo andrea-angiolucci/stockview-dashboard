@@ -241,7 +241,7 @@
       <div class="tbgroup"><div class="tbglabel">Dati</div><div class="tbrow">
         <div class="fcol"><span>Marchi</span><div class="seg" id="segMarchi"><button data-dm="ideale" class="on">Con ideale</button><button data-dm="tutti">Tutti</button></div></div>
         <div class="fcol"><span>Anzianità</span><div class="seg" id="segAge"><button data-da="off" class="on">Off</button><button data-da="on">On</button></div></div>
-        <div class="fcol"><span>Venduto 2025</span><div class="seg" id="segPrev"><button data-dp="off" class="on">Off</button><button data-dp="on">On</button></div></div>
+        <div class="fcol"><span>Venduto <script>document.write(new Date().getFullYear()-1)</script></span><div class="seg" id="segPrev"><button data-dp="off" class="on">Off</button><button data-dp="on">On</button></div></div>
         <div class="fcol"><span>Nascondi morti</span><div class="seg" id="segDead"><button data-dd="off" class="on">Off</button><button data-dd="on">On</button></div></div>
       </div></div>
       <div class="tbgroup"><div class="tbglabel">Ordine</div><div class="tbrow"><div class="fcol"><button id="btnAllocList" type="button" style="font:inherit;font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--txt);cursor:pointer">📋 Allocazioni</button></div>
@@ -937,7 +937,7 @@ async function loadAgePrev(){
     gi.forEach(function(r){ var k=r.barcode+"|"+r.filiale; var disp=Number(r.quantita_disponibile||0); var acq=r.data_ult_acquisto?new Date(r.data_ult_acquisto+"T00:00:00"):null; var vend=r.data_ult_vendita?new Date(r.data_ult_vendita+"T00:00:00"):null; if(disp>0){ if(acq){ AGE_G[k]=Math.max(0,Math.round((now-acq)/86400000)); } } else { if(vend){ AGE[k]=Math.max(0,Math.round((now-vend)/86400000)); AGE_TYPE[k]='vend'; if(acq&&vend>=acq){ AGE_G[k]=Math.round((vend-acq)/86400000); } } } });
   }
   if(prevOn){
-    var ve=await svFetchAll("vendite","barcode,filiale,quantita,data",bcs,function(q){return q.in("filiale",ACTIVEFIL).gte("data","2025-01-01").lt("data","2026-01-01").or("tipo_operazione.neq.ING,tipo_operazione.is.null");});
+    var ve=await svFetchAll("vendite","barcode,filiale,quantita,data",bcs,function(q){return q.in("filiale",ACTIVEFIL).gte("data",(new Date().getFullYear()-1)+"-01-01").lt("data",new Date().getFullYear()+"-01-01").or("tipo_operazione.neq.ING,tipo_operazione.is.null");});
     ve.forEach(function(r){ var k=r.barcode+"|"+r.filiale; PREV[k]=(PREV[k]||0)+(r.quantita||1); });
   }
 }
@@ -992,7 +992,7 @@ function decorate(){
     var k=td.getAttribute("data-bc")+"|"+td.getAttribute("data-fil");
     if(ageOn&&AGE[k]!==undefined){ var s=document.createElement("span"); s.className="cellage cellage-red"; s.title="giorni dall'ultima vendita"; s.textContent=AGE[k]+"g"; td.appendChild(s); }
     if(ageOn&&AGE_G[k]!==undefined){ var s2=document.createElement("span"); s2.className="cellgiac"; s2.title=(AGE[k]!==undefined?"giorni in giacenza prima della vendita (ultimo acquisto → ultima vendita)":"giorni dall'ultimo acquisto"); s2.textContent=AGE_G[k]+"g"; td.appendChild(s2); var cvq=td.querySelector(".cv"); if(cvq)_fix.push([cvq,s2]); }
-    if(prevOn){ var d=document.createElement("div"); d.className="cv2"; d.title="venduto 2025"; d.textContent=(PREV[k]!==undefined?PREV[k]:0); td.appendChild(d); }
+    if(prevOn){ var d=document.createElement("div"); d.className="cv2"; d.title="venduto "+(new Date().getFullYear()-1); d.textContent=(PREV[k]!==undefined?PREV[k]:0); td.appendChild(d); }
   });
   if(_fix.length){ var _m=_fix.map(function(a){ return [a[1],a[0].offsetTop,a[1].offsetHeight]; }); _m.forEach(function(m){ if(m[1]>0) m[0].style.top=Math.max(0,m[1]-m[2]-1)+"px"; }); }
   var rows=[].slice.call(tbl.querySelectorAll("tbody tr"));
@@ -1005,7 +1005,7 @@ function decorate(){
   });
   rows.forEach(function(tr){
     var tot=tr.querySelector("td.tot"); if(!tot)return;
-    var _o25=tot.querySelector('.cv2'); if(_o25)_o25.remove(); if(prevOn){ var _s25=0; [].slice.call(tr.querySelectorAll('td.filcol[data-bc]')).forEach(function(td){ var _kk=td.getAttribute('data-bc')+'|'+td.getAttribute('data-fil'); if(PREV[_kk]!==undefined)_s25+=PREV[_kk]; }); var _d25=document.createElement('div'); _d25.className='cv2'; _d25.title='venduto 2025'; _d25.textContent=_s25; tot.appendChild(_d25); } if(deadOn){ var cg=tot.querySelector(".cg"),cv=tot.querySelector(".cv"); var disp=cg?parseInt(cg.textContent)||0:0; var vend=cv?parseInt(cv.textContent)||0:0; var _rb=tr.querySelector("[data-bc]"); var _bc=_rb?String(_rb.getAttribute("data-bc")):""; var _dm=(window.__deadMap&&_bc)?window.__deadMap[_bc]:null; var _pr=_dm?_dm.pren:0, _ar=_dm?_dm.arr:0; tr.style.display=(disp===0&&vend===0&&_pr===0&&_ar===0)?"none":""; }
+    var _o25=tot.querySelector('.cv2'); if(_o25)_o25.remove(); if(prevOn){ var _s25=0; [].slice.call(tr.querySelectorAll('td.filcol[data-bc]')).forEach(function(td){ var _kk=td.getAttribute('data-bc')+'|'+td.getAttribute('data-fil'); if(PREV[_kk]!==undefined)_s25+=PREV[_kk]; }); var _d25=document.createElement('div'); _d25.className='cv2'; _d25.title='venduto '+(new Date().getFullYear()-1); _d25.textContent=_s25; tot.appendChild(_d25); } if(deadOn){ var cg=tot.querySelector(".cg"),cv=tot.querySelector(".cv"); var disp=cg?parseInt(cg.textContent)||0:0; var vend=cv?parseInt(cv.textContent)||0:0; var _rb=tr.querySelector("[data-bc]"); var _bc=_rb?String(_rb.getAttribute("data-bc")):""; var _dm=(window.__deadMap&&_bc)?window.__deadMap[_bc]:null; var _pr=_dm?_dm.pren:0, _ar=_dm?_dm.arr:0; tr.style.display=(disp===0&&vend===0&&_pr===0&&_ar===0)?"none":""; }
     else if(tr.style.display==="none"){ tr.style.display=""; }
   });
 }
@@ -1862,7 +1862,7 @@ function _svPaintDepoCov(){
     grows.forEach(function(g){
       byFil[g.filiale]={ _fil:g.filiale, filiale:fName(g.filiale), barcode:g.barcode, fornitore:g.fornitore||'', tipo_lenti:g.tipo_lenti||'', modello:g.modello, colore:g.colore, calibro:g.calibro, categoria:g.categoria, q_mag:(+g.quantita_magazzino||0), q_pren:(+g.quantita_prenotata||0), disponibile:(+g.quantita_disponibile||0), in_arrivo:(+g.quantita_in_arrivo||0), venduto:0, venduto_prec:0, data_ult_acq:(g.data_ult_acquisto?String(g.data_ult_acquisto).slice(0,10):''), data_ult_vend:(g.data_ult_vendita?String(g.data_ult_vendita).slice(0,10):''), p_acq:(g.prezzo_acquisto!=null?+g.prezzo_acquisto:null), p_vend:(g.prezzo_vendita!=null?+g.prezzo_vendita:null), anzianita:(g.data_ult_acquisto?Math.max(0,Math.round((Date.now()-new Date(g.data_ult_acquisto).getTime())/86400000)):null) };
     });
-    var vq=sb.from('vendite').select('filiale,quantita,tipo_lenti,modello,colore,calibro,categoria').eq('barcode', ctx.barcode).gte('data','2026-01-01').lt('data','2027-01-01').or('tipo_operazione.neq.ING,tipo_operazione.is.null');
+    var vq=sb.from('vendite').select('filiale,quantita,tipo_lenti,modello,colore,calibro,categoria').eq('barcode', ctx.barcode).gte('data',new Date().getFullYear()+'-01-01').lt('data',(new Date().getFullYear()+1)+'-01-01').or('tipo_operazione.neq.ING,tipo_operazione.is.null');
     if(fils.length===1) vq=vq.eq('filiale', fils[0]); else if(fils.length) vq=vq.in('filiale', fils);
     var ve=await vq;
     ((ve&&ve.data)||[]).forEach(function(v){
@@ -1870,7 +1870,7 @@ function _svPaintDepoCov(){
       if(!row){ row=byFil[v.filiale]={ _fil:v.filiale, filiale:fName(v.filiale), barcode:ctx.barcode, fornitore:'', tipo_lenti:v.tipo_lenti||'', modello:v.modello||ctx.modello||'', colore:v.colore||ctx.colore||'', calibro:v.calibro||'', categoria:v.categoria||'', q_mag:0, q_pren:0, disponibile:0, in_arrivo:0, venduto:0, venduto_prec:0, data_ult_acq:'', data_ult_vend:'', p_acq:null, p_vend:null, anzianita:null }; }
       row.venduto+=(+v.quantita||0);
     });
-    var vq2=sb.from('vendite').select('filiale,quantita').eq('barcode', ctx.barcode).gte('data','2025-01-01').lt('data','2026-01-01').or('tipo_operazione.neq.ING,tipo_operazione.is.null');
+    var vq2=sb.from('vendite').select('filiale,quantita').eq('barcode', ctx.barcode).gte('data',(new Date().getFullYear()-1)+'-01-01').lt('data',new Date().getFullYear()+'-01-01').or('tipo_operazione.neq.ING,tipo_operazione.is.null');
     if(fils.length===1) vq2=vq2.eq('filiale', fils[0]); else if(fils.length) vq2=vq2.in('filiale', fils);
     var ve2=await vq2;
     ((ve2&&ve2.data)||[]).forEach(function(v){
@@ -1911,7 +1911,7 @@ function _svPaintDepoCov(){
       var ctx={ barcode:bc, marchio:(meta&&meta.marchio)||'', modello:(meta&&meta.modello)||'', colore:(meta&&meta.colore)||'' };
       if(fc){ var f=fc.getAttribute('data-fil'); ctx.filiali=[f]; ctx.filLabel='Filiale '+fName(f); }
       else { ctx.filiali=ACTIVE.slice(); ctx.filLabel='Tutte le filiali'; }
-      ctx.numLabel=(isVend?'Venduto 2026: ':'Disponibile: ')+numTxt;
+      ctx.numLabel=(isVend?'Venduto '+new Date().getFullYear()+': ':'Disponibile: ')+numTxt;
       e.preventDefault();
       window.__svDrillT=setTimeout(function(){window.__svDrillT=null;openDD(ctx);},200);
     }catch(_e){}
